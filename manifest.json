@@ -1,7 +1,6 @@
 {
-  "name": "FixBuild v4.4 — Калкулатор за оферти и договори",
+  "name": "FixBuild v4.6.0 — Калкулатор, 100 Чернови и AI Асистент",
   "short_name": "FixBuild",
-  "description": "Калкулатор за строително-ремонтни дейности, оферти и договори в евро (€) — ФИКСБИЛД ГРУП ЕООД",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0f172a",
