@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
   <meta name="theme-color" content="#0f172a" />
-  <title>FixBuild v4.5.5 + AI — Калкулатор, Оферти и Договори | ФИКСБИЛД ГРУП ЕООД</title>
+  <title>FixBuild v4.5.6 + AI — Калкулатор, Оферти и Договори | ФИКСБИЛД ГРУП ЕООД</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icon-192.png" />
   <style>
@@ -566,7 +566,7 @@
       <div>
         <div class="brand-title">
           <span id="hdr-company-name">ФИКСБИЛД ГРУП ЕООД</span>
-          <span class="version-badge">v4.5.5 + AI</span>
+          <span class="version-badge">v4.5.6 + AI</span>
           <button id="btnAiToggle" class="ai-toggle-btn" onclick="toggleAiMode()" title="Включи или изключи гласовия AI асистент">
             <span class="ai-dot"></span>
             <span id="aiToggleLabel">AI OFF</span>
@@ -809,6 +809,7 @@
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
           <span id="paint-grand-pill" class="dim-pill" style="border-color:rgba(56,189,248,0.45);">Общо материали (латекс и грунд): <strong>0.00 €</strong></span>
           <span id="paint-apply-status" class="room-status-pill" style="display:none;"></span>
+          <button type="button" class="btn btn-sm btn-red" id="btn-clear-paint-calc" onclick="clearPaintCalcInputs()" title="Нулира въведените квадратури и цени в калкулатора за латекс и грунд">🗑️ Изчисти</button>
           <button type="button" class="btn btn-sm btn-blue" id="btn-toggle-paint" onclick="togglePaintCalc()">🔽 Отвори за сметка</button>
         </div>
       </h2>
@@ -884,7 +885,10 @@
               </select>
             </div>
           </div>
-          <button type="button" class="btn btn-green" id="btn-apply-paint" onclick="applyPaintCalcToOffer()">➕ Вкарай латекса и грунда в офертата</button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <button type="button" class="btn btn-red" id="btn-remove-paint-offer" onclick="removePaintCalcFromOffer()" style="display:none;" title="Изважда добавените позиции за латекс и грунд от офертата">🗑️ Извади от офертата</button>
+            <button type="button" class="btn btn-green" id="btn-apply-paint" onclick="applyPaintCalcToOffer()">➕ Вкарай латекса и грунда в офертата</button>
+          </div>
         </div>
       </div>
     </div>
@@ -2765,10 +2769,55 @@ function recalcPaintPreview() {
       stEl.textContent = '⚠️ Не е добавено в офертата — натисни бутона долу';
     }
   }
+  const remBtn = document.getElementById('btn-remove-paint-offer');
+  if (remBtn) {
+    remBtn.style.display = appliedItems.length > 0 ? 'inline-flex' : 'none';
+    remBtn.textContent = appliedTotal > 0
+      ? `🗑️ Извади от офертата (-${appliedTotal.toFixed(2)} €)`
+      : '🗑️ Извади от офертата';
+  }
   if (applyBtn) {
     applyBtn.textContent = sum.grandCost > 0
       ? `➕ Вкарай латекса и грунда в офертата (+${sum.grandCost.toFixed(2)} €)`
       : '➕ Вкарай латекса и грунда в офертата';
+  }
+}
+
+function clearPaintCalcInputs() {
+  const pc = state.paintCalc || defaultPaintCalc();
+  (pc.sections || []).forEach(s => {
+    s.sqm = 0;
+    s.coats = 2;
+    s.pricePerL = 4.60;
+    if (s.roomId) s.areaMode = 'manual';
+  });
+  pc.primerSqm = 0;
+  pc.primerAuto = false;
+  pc.primerPriceManual = false;
+  pc.primerPackL = 5;
+  pc.primerPackPrice = 15.00;
+  hydratePaintCalcUI();
+  saveDraftState();
+  showToast('🧹 Секциите за латекс и грунд са изчистени');
+}
+
+function removePaintCalcFromOffer() {
+  let removed = 0;
+  for (const r of state.rooms) {
+    const before = r.items.length;
+    r.items = r.items.filter(it => !it.fromPaintCalc);
+    removed += (before - r.items.length);
+  }
+  state.rooms = state.rooms.filter(r => !(r.id === 'r_paint_supply' && r.items.length === 0));
+  if (!state.rooms.some(r => r.id === activeRoomId)) {
+    activeRoomId = state.rooms[0]?.id || null;
+  }
+  hydrateRoomDimensions();
+  recalcAll();
+  if (removed > 0) {
+    showToast(`🗑️ Извадени ${removed} позиции за латекс/грунд от офертата`);
+  } else {
+    showToast('Нямаше добавени позиции за латекс/грунд в офертата');
   }
 }
 
