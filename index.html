@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
   <meta name="theme-color" content="#0f172a" />
-  <title>FixBuild v4.5.3 + AI — Калкулатор, Оферти и Договори | ФИКСБИЛД ГРУП ЕООД</title>
+  <title>FixBuild v4.5.4 + AI — Калкулатор, Оферти и Договори | ФИКСБИЛД ГРУП ЕООД</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icon-192.png" />
   <style>
@@ -149,6 +149,42 @@
       font-size: 11px; font-weight: 700;
       background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35);
     }
+    
+    .draft-dd-wrap { position: relative; width: 100%; }
+    .draft-dd-trigger {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px; font-size: 14px; font-family: inherit;
+      cursor: pointer; text-align: left;
+    }
+    .draft-dd-trigger:hover, .draft-dd-wrap.open .draft-dd-trigger { border-color: var(--accent); }
+    .draft-dd-trigger span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .draft-dd-arrow { color: var(--muted); font-size: 12px; flex-shrink: 0; }
+    .draft-dd-menu {
+      display: none; position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 65;
+      background: #0b1324; border: 1px solid var(--accent); border-radius: 10px;
+      max-height: 300px; overflow-y: auto; box-shadow: 0 14px 32px rgba(0,0,0,0.65);
+      padding: 4px;
+    }
+    .draft-dd-wrap.open .draft-dd-menu { display: block; }
+    .draft-dd-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 7px 9px; border-radius: 7px; cursor: pointer; font-size: 13.5px;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.45);
+      transition: background .12s ease;
+    }
+    .draft-dd-item:last-child { border-bottom: none; }
+    .draft-dd-item:hover { background: rgba(56, 189, 248, 0.14); }
+    .draft-dd-item.active { background: rgba(249, 115, 22, 0.22); color: #fff; font-weight: 700; }
+    .draft-dd-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .draft-dd-del {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 26px; height: 26px; border-radius: 6px; border: none;
+      background: #dc2626; color: #fff; font-size: 13px; font-weight: 900;
+      cursor: pointer; flex-shrink: 0; transition: transform .1s ease, filter .12s ease;
+    }
+    .draft-dd-del:hover { filter: brightness(1.18); transform: scale(1.06); }
+
     .btn-amber { background: #d97706; border-color: #d97706; color: #fff; }
 
     .card {
@@ -530,7 +566,7 @@
       <div>
         <div class="brand-title">
           <span id="hdr-company-name">ФИКСБИЛД ГРУП ЕООД</span>
-          <span class="version-badge">v4.5.3 + AI</span>
+          <span class="version-badge">v4.5.4 + AI</span>
           <button id="btnAiToggle" class="ai-toggle-btn" onclick="toggleAiMode()" title="Включи или изключи гласовия AI асистент">
             <span class="ai-dot"></span>
             <span id="aiToggleLabel">AI OFF</span>
@@ -589,7 +625,13 @@
       </h2>
       <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
         <div style="flex: 1 1 300px;">
-          <select id="draft-selector" onchange="selectDraftById(this.value)"></select>
+          <div class="draft-dd-wrap" id="draft-dd-wrap">
+            <button type="button" class="draft-dd-trigger" id="draft-dd-trigger" onclick="toggleDraftDropdown(event)">
+              <span id="draft-dd-current">Нова неозаглавена чернова — 0.00 €</span>
+              <span class="draft-dd-arrow">▾</span>
+            </button>
+            <div class="draft-dd-menu" id="draft-dd-menu"></div>
+          </div>
         </div>
         <button class="btn btn-green btn-sm" onclick="createNewDraft(true)">+ Нова чернова</button>
         <button class="btn btn-blue btn-sm" onclick="duplicateCurrentDraft()">📋 Копирай (Вариант 2)</button>
@@ -1603,20 +1645,51 @@ function computeDraftQuickTotal(d) {
   return round2(sum);
 }
 
+function toggleDraftDropdown(ev) {
+  if (ev) ev.stopPropagation();
+  const wrap = document.getElementById('draft-dd-wrap');
+  if (!wrap) return;
+  wrap.classList.toggle('open');
+}
+
+function closeDraftDropdown() {
+  const wrap = document.getElementById('draft-dd-wrap');
+  if (wrap) wrap.classList.remove('open');
+}
+
+document.addEventListener('click', (ev) => {
+  const wrap = document.getElementById('draft-dd-wrap');
+  if (wrap && !wrap.contains(ev.target)) wrap.classList.remove('open');
+});
+
 function renderDraftSelector() {
-  const sel = document.getElementById('draft-selector');
+  const curLbl = document.getElementById('draft-dd-current');
+  const menu = document.getElementById('draft-dd-menu');
   const badge = document.getElementById('draft-count-badge');
   if (badge) badge.textContent = `${draftsList.length} / 100`;
-  if (!sel) return;
-  sel.innerHTML = draftsList.map((d, idx) => {
+  if (!menu) return;
+
+  let activeText = 'Нова неозаглавена чернова — 0.00 €';
+  menu.innerHTML = draftsList.map((d, idx) => {
     const title = (d.clientName && d.clientName.trim()) ? d.clientName.trim() : 'Нова неозаглавена чернова';
     const addr = (d.clientAddress && d.clientAddress.trim()) ? ` (${d.clientAddress.trim()})` : '';
     const tot = computeDraftQuickTotal(d);
-    return `<option value="${escHtml(d.draftId)}" ${d.draftId === activeDraftId ? 'selected' : ''}>#${idx + 1} • ${escHtml(title)}${escHtml(addr)} — ${tot.toFixed(2)} €</option>`;
+    const labelText = `#${idx + 1} • ${title}${addr} — ${tot.toFixed(2)} €`;
+    const isAct = d.draftId === activeDraftId;
+    if (isAct) activeText = labelText;
+    return `
+      <div class="draft-dd-item ${isAct ? 'active' : ''}" onclick="selectDraftById('${escHtml(d.draftId)}')">
+        <span class="draft-dd-label">${escHtml(labelText)}</span>
+        <button type="button" class="draft-dd-del" title="Изтрий тази чернова" onclick="deleteDraftById('${escHtml(d.draftId)}', event)">✕</button>
+      </div>
+    `;
   }).join('');
+
+  if (curLbl) curLbl.textContent = activeText;
 }
 
 function selectDraftById(id) {
+  closeDraftDropdown();
   const found = draftsList.find(d => d.draftId === id);
   if (!found) return;
   activeDraftId = found.draftId;
@@ -1626,6 +1699,33 @@ function selectDraftById(id) {
   hydrateRoomDimensions();
   syncContractInputsFromOffer(true);
   recalcAll();
+}
+
+function deleteDraftById(id, ev) {
+  if (ev) ev.stopPropagation();
+  const target = draftsList.find(d => d.draftId === id);
+  if (!target) return;
+  const empty = isDraftEmpty(target);
+  const label = (target.clientName && target.clientName.trim()) ? target.clientName.trim() : 'тази чернова';
+  if (!empty && !confirm(`Да изтрия ли "${label}" от списъка с чернови?`)) return;
+
+  const wasActive = (id === activeDraftId);
+  draftsList = draftsList.filter(d => d.draftId !== id);
+  if (draftsList.length === 0) {
+    draftsList.push(normalizeDraftState(createEmptyDraft()));
+  }
+  if (wasActive || !draftsList.some(d => d.draftId === activeDraftId)) {
+    activeDraftId = draftsList[0].draftId;
+    state = draftsList[0];
+    activeRoomId = state.rooms[0]?.id || null;
+    hydrateInputsFromState();
+    hydrateRoomDimensions();
+    syncContractInputsFromOffer(true);
+    recalcAll();
+  } else {
+    persistDraftsStore();
+  }
+  showToast('🗑️ Черновата е изтрита.');
 }
 
 function createNewDraft(focusName = false) {
