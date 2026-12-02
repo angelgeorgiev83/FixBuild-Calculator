@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
   <meta name="theme-color" content="#0f172a" />
-  <title>FixBuild v4.5.6 + AI — Калкулатор, Оферти и Договори | ФИКСБИЛД ГРУП ЕООД</title>
+  <title>FixBuild v4.7.0 + AI — Калкулатор, Оферти и Договори | ФИКСБИЛД ГРУП ЕООД</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icon-192.png" />
   <style>
@@ -184,6 +184,88 @@
       cursor: pointer; flex-shrink: 0; transition: transform .1s ease, filter .12s ease;
     }
     .draft-dd-del:hover { filter: brightness(1.18); transform: scale(1.06); }
+
+    
+    /* v4.7.0: Room Presets Bar */
+    .presets-bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+      margin: 8px 0; padding: 8px 10px;
+      background: rgba(249, 115, 22, 0.08);
+      border: 1px dashed rgba(249, 115, 22, 0.45);
+      border-radius: 10px;
+    }
+    .presets-bar-title { font-size: 12px; font-weight: 700; color: #fdba74; margin-right: 4px; }
+    .preset-btn {
+      background: var(--bg); color: var(--text); border: 1px solid rgba(249, 115, 22, 0.45);
+      border-radius: 8px; padding: 5px 9px; font-size: 12px; font-weight: 600; cursor: pointer;
+      transition: all .15s;
+    }
+    .preset-btn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    /* v4.7.0: Private Profit & Daily Wage Panel */
+    .profit-box {
+      margin-top: 10px; padding: 10px 12px; border-radius: 10px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(6, 78, 59, 0.25));
+      border: 1px solid rgba(34, 197, 94, 0.45);
+    }
+    .profit-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 8px; margin-top: 6px;
+    }
+    .profit-metric {
+      background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(51, 65, 85, 0.7);
+      border-radius: 8px; padding: 7px 9px;
+    }
+    .profit-metric .pm-lbl { font-size: 11px; color: var(--muted); display: block; }
+    .profit-metric .pm-val { font-size: 15px; font-weight: 800; color: #4ade80; margin-top: 2px; display: block; }
+    .profit-metric.warn .pm-val { color: #fbbf24; }
+    .profit-metric.bad .pm-val { color: #f87171; }
+    .profit-metric.info .pm-val { color: #7dd3fc; }
+
+    /* v4.7.0: Shopping List Modal */
+    .shop-modal-box { max-width: 640px; max-height: 86vh; display: flex; flex-direction: column; }
+    .shop-list-scroll { overflow-y: auto; max-height: 50vh; margin: 10px 0; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); padding: 6px; }
+    .shop-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 10px; border-bottom: 1px solid rgba(51, 65, 85, 0.55); font-size: 13.5px;
+    }
+    .shop-row:last-child { border-bottom: none; }
+    .shop-row.checked { opacity: 0.52; text-decoration: line-through; background: rgba(34, 197, 94, 0.08); }
+    .shop-row label { display: flex; align-items: center; gap: 9px; cursor: pointer; flex: 1; }
+    .shop-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: #22c55e; flex-shrink: 0; }
+    .shop-progress-bar { height: 7px; background: var(--bg); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); margin-top: 6px; }
+    .shop-progress-fill { height: 100%; background: linear-gradient(90deg, #16a34a, #4ade80); width: 0%; transition: width .2s ease; }
+
+    /* v4.7.0: Saved Offers Status & Payment Tracker */
+    .status-select {
+      width: auto !important; padding: 4px 8px !important; font-size: 12px !important;
+      font-weight: 700; border-radius: 999px !important; cursor: pointer;
+    }
+    .status-sent { background: rgba(245, 158, 11, 0.16) !important; color: #fde68a !important; border-color: rgba(245, 158, 11, 0.5) !important; }
+    .status-active { background: rgba(56, 189, 248, 0.16) !important; color: #7dd3fc !important; border-color: rgba(56, 189, 248, 0.5) !important; }
+    .status-done { background: rgba(34, 197, 94, 0.18) !important; color: #86efac !important; border-color: rgba(34, 197, 94, 0.55) !important; }
+    .status-rejected { background: rgba(239, 68, 68, 0.16) !important; color: #fca5a5 !important; border-color: rgba(239, 68, 68, 0.5) !important; }
+    .pay-tracker-box {
+      width: 100%; margin-top: 8px; padding: 8px 10px; border-radius: 8px;
+      background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .pay-stage-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 5px 0; border-bottom: 1px solid rgba(51, 65, 85, 0.45); font-size: 12.5px;
+    }
+    .pay-stage-row:last-child { border-bottom: none; }
+    .pay-stage-row label { display: flex; align-items: center; gap: 7px; cursor: pointer; flex: 1; }
+    .pay-stage-row input[type="checkbox"] { width: 16px; height: 16px; accent-color: #22c55e; }
+    .pay-stage-row.paid { color: #86efac; }
+    .saved-stats-bar {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; justify-content: space-between;
+    }
+    .filter-pills { display: flex; flex-wrap: wrap; gap: 5px; }
+    .filter-pill {
+      background: var(--bg); color: var(--muted); border: 1px solid var(--border);
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .filter-pill.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 
     .btn-amber { background: #d97706; border-color: #d97706; color: #fff; }
 
@@ -566,7 +648,7 @@
       <div>
         <div class="brand-title">
           <span id="hdr-company-name">ФИКСБИЛД ГРУП ЕООД</span>
-          <span class="version-badge">v4.5.6 + AI</span>
+          <span class="version-badge">v4.7.0 + AI</span>
           <button id="btnAiToggle" class="ai-toggle-btn" onclick="toggleAiMode()" title="Включи или изключи гласовия AI асистент">
             <span class="ai-dot"></span>
             <span id="aiToggleLabel">AI OFF</span>
@@ -645,6 +727,7 @@
         <span>📋 Данни за обекта и клиента</span>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button class="btn btn-sm btn-red" onclick="clearCurrentOffer()" title="Изчиства клиента, размерите и всички добавени позиции, за да започнеш нова оферта на чисто">🧹 Изчисти офертата</button>
+          <button class="btn btn-sm btn-green" onclick="openShoppingListModal()" title="Събира само материалите от всички стаи за пазаруване">🛒 Списък за магазина</button>
           <button class="btn btn-sm btn-blue" onclick="runSmartController(true)">🧠 Умен контрольор</button>
           <button class="btn btn-sm" onclick="refreshAppNow('tab-calc')" title="Запазва черновата и презарежда приложението">🔄 Обнови</button>
         </div>
@@ -757,6 +840,16 @@
           </div>
         </div>
         <div class="dim-metrics" id="dim-metrics-bar"></div>
+      </div>
+
+      <!-- Бързи готови пакети / рецепти за текущата стая -->
+      <div class="presets-bar">
+        <span class="presets-bar-title">⚡ Бърз пакет с 1 клик (авто-квадратура):</span>
+        <button type="button" class="preset-btn" onclick="applyRoomPreset('refresh')">🎨 Освежаване (грунд + боя)</button>
+        <button type="button" class="preset-btn" onclick="applyRoomPreset('plaster_paint')">🧱 Шпакловка + Боя</button>
+        <button type="button" class="preset-btn" onclick="applyRoomPreset('drywall_ceiling')">⬜ Таван гипсокартон</button>
+        <button type="button" class="preset-btn" onclick="applyRoomPreset('bathroom_tiles')">🛁 Баня (хидро + плочки)</button>
+        <button type="button" class="preset-btn" onclick="applyRoomPreset('laminate_floor')">🪵 Под ламинат + первази</button>
       </div>
 
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-top:6px;">
@@ -979,6 +1072,14 @@
           </div>
         </div>
         <div id="hidden-summary-info" style="margin-top:8px;font-size:12px;color:#fde68a;"></div>
+        <div class="profit-box" id="private-profit-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+            <strong style="font-size:13px;color:#86efac;">💰 Моята чиста печалба и надник (само за теб)</strong>
+            <span id="profit-days-badge" style="font-size:11.5px;color:#cbd5e1;"></span>
+          </div>
+          <div class="profit-grid" id="private-profit-grid"></div>
+          <div id="profit-discount-impact" style="margin-top:6px;font-size:11.5px;color:#fde68a;"></div>
+        </div>
       </div>
 
       <div class="card">
@@ -1040,6 +1141,7 @@
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button class="btn btn-green" onclick="saveCurrentOffer()">💾 Запази оферта</button>
           <button class="btn btn-red" onclick="clearCurrentOffer()" title="Изчисти текущата оферта за нов клиент">🧹 Изчисти</button>
+          <button class="btn btn-green" onclick="openShoppingListModal()" title="Само материалите за пазаруване">🛒 Списък за магазина</button>
           <button class="btn btn-purple" onclick="exportOfferAsPng()">📸 Снимка (PNG за Viber)</button>
           <button class="btn" onclick="copyOfferForViber()">📋 Текст за Viber</button>
           <button class="btn btn-primary" onclick="printOffer()">🖨️ Печат / PDF Оферта</button>
@@ -1059,8 +1161,10 @@
         <span>📝 Договор за СМР по Оферта № <span id="ctr-offer-num-badge" style="color:#fb923c;"></span></span>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button class="btn btn-green btn-sm" onclick="saveContractToArchive()">💾 Запази договора в архива</button>
-          <button class="btn btn-sm" onclick="printContract(1)">🖨️ Печат / PDF (1 екз.)</button>
-          <button class="btn btn-primary btn-sm" onclick="printContract(2)">🖨️ Печат / PDF (2 екземпляра)</button>
+          <button class="btn btn-sm" onclick="printContract(1)">🖨️ Договор (1 екз.)</button>
+          <button class="btn btn-primary btn-sm" onclick="printContract(2)">🖨️ Договор (2 екз.)</button>
+          <button class="btn btn-purple btn-sm" id="btn-toggle-protocol" onclick="toggleContractProtocolView()">📄 Преглед Протокол</button>
+          <button class="btn btn-amber btn-sm" onclick="printProtocol(2)" title="Печат / PDF на Приемо-предавателен протокол в 2 екземпляра">📄 Печат Протокол (2 екз.)</button>
           <button class="btn btn-sm" onclick="refreshAppNow('tab-contract')" title="Запазва черновата и презарежда приложението">🔄 Обнови</button>
         </div>
       </h2>
@@ -1135,6 +1239,7 @@
     </div>
 
     <div class="paper-card" id="contract-paper-preview"></div>
+    <div class="paper-card" id="protocol-paper-preview" style="display:none;"></div>
   </section>
 
   <!-- ===================== TAB 4: ЦЕНИ, AI, НАСТРОЙКИ И АРХИВ ===================== -->
@@ -1160,6 +1265,27 @@
       </div>
     </div>
 
+        <!-- FULL 1-FILE BACKUP & RESTORE CARD -->
+    <div class="card" style="border-color: rgba(56, 189, 248, 0.55); background: linear-gradient(135deg, rgba(14, 165, 233, 0.08), rgba(30, 41, 59, 0.95));">
+      <h2>
+        <span>💾 Пълен Backup и Възстановяване (1 файл за всичко)</span>
+        <span style="font-size:11px; color:#7dd3fc; font-weight:700;">Чернови + Архив + Цени + Фирма</span>
+      </h2>
+      <p style="font-size:12.5px; color:var(--muted); margin:0 0 10px 0;">
+        Сваля <strong>цялото приложение наведнъж</strong> (всички чернови, запазени оферти, статуси, отметки за плащания, редакции по ценоразписа и фирмени данни). Идеално при смяна на телефон/лаптоп или преинсталация.
+      </p>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <button type="button" class="btn btn-green" onclick="exportFullAppBackup()">⬇️ Свали Пълен Backup (.json)</button>
+        <label class="btn btn-blue" style="cursor:pointer;">
+          ⬆️ Възстанови от Пълен Backup (.json)
+          <input type="file" accept=".json" style="display:none;" onchange="importFullAppBackup(event)" />
+        </label>
+        <label style="font-size:12px; color:var(--text); display:flex; align-items:center; gap:5px; cursor:pointer; margin-left:4px;">
+          <input type="checkbox" id="chk-backup-include-ai" checked style="accent-color:var(--accent);" /> Включи и Gemini API ключа
+        </label>
+      </div>
+    </div>
+
     <div class="card" id="saved-offers-section">
       <h2>
         <span>📂 Запазени оферти и договори (в паметта на приложението)</span>
@@ -1175,6 +1301,16 @@
       <p style="font-size:12px;color:var(--muted);margin:0 0 10px 0;">
         Всички запазени оферти и договори стоят тук локално в браузъра/приложението. За 100% сигурност можеш да свалиш всяка оферта като <code>.json</code> файл на телефона или компютъра си.
       </p>
+      <div class="saved-stats-bar">
+        <div class="filter-pills" id="saved-filter-pills">
+          <button type="button" class="filter-pill active" data-filter="all" onclick="setSavedFilter('all')">Всички</button>
+          <button type="button" class="filter-pill" data-filter="sent" onclick="setSavedFilter('sent')">🟡 Изпратени</button>
+          <button type="button" class="filter-pill" data-filter="active" onclick="setSavedFilter('active')">🟢 В работа</button>
+          <button type="button" class="filter-pill" data-filter="done" onclick="setSavedFilter('done')">✅ Приключени</button>
+          <button type="button" class="filter-pill" data-filter="rejected" onclick="setSavedFilter('rejected')">🔴 Отказани</button>
+        </div>
+        <div id="saved-money-summary" style="font-size:12px;color:#cbd5e1;"></div>
+      </div>
       <div id="saved-offers-list"></div>
     </div>
 
@@ -1280,6 +1416,30 @@
   </div>
 </div>
 
+
+<!-- МОДАЛ: СПИСЪК ЗА ПАЗАРУВАНЕ (САМО МАТЕРИАЛИ) -->
+<div class="modal-backdrop" id="shopping-modal" onclick="if(event.target===this) closeShoppingListModal()">
+  <div class="modal-box shop-modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+      <div>
+        <div class="modal-title">🛒 Списък за пазаруване (само материали)</div>
+        <div class="modal-sub" id="shop-modal-sub" style="margin-bottom:0;">Сумирани количества от всички помещения</div>
+      </div>
+      <button type="button" class="btn btn-sm" onclick="closeShoppingListModal()">✕ Затвори</button>
+    </div>
+    <div class="shop-progress-bar"><div class="shop-progress-fill" id="shop-progress-fill"></div></div>
+    <div class="shop-list-scroll" id="shop-list-body"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:6px;border-top:1px solid var(--border);">
+      <div style="font-size:14px;font-weight:800;color:#fb923c;" id="shop-total-lbl">Общо материали: 0.00 €</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-sm" onclick="clearShoppingChecks()">↺ Изчисти отметки</button>
+        <button type="button" class="btn btn-sm btn-blue" onclick="copyShoppingListForViber()">📋 Копирай за Viber</button>
+        <button type="button" class="btn btn-sm btn-primary" onclick="printShoppingList()">🖨️ Печат</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div id="toast-notify"></div>
 <div id="print-container"></div>
 
@@ -1314,6 +1474,9 @@ let pendingModalAction = null;
 let contractScheme = 1;
 let ctrMaterialsManual = false;
 let ctrMaterialsManualHasMat = null;
+let savedStatusFilter = 'all';
+let expandedPaymentsOfferId = null;
+let showingProtocolInTab3 = false;
 
 // AI Assistant state
 let aiModeOn = false;
@@ -1513,6 +1676,7 @@ function createEmptyDraft() {
     offerNumber: makeDefaultOfferNumber(),
     offerValidity: 14,
     offerNote: '',
+    shoppingChecked: {},
     rooms: [
       { id: 'r_hol', name: 'Хол', dims: defaultDims(), items: [] },
       { id: 'r_spalnya', name: 'Спалня', dims: defaultDims(), items: [] },
@@ -1601,6 +1765,7 @@ function normalizeDraftState(p) {
   out.hidden = Object.assign({}, def.hidden, (p.hidden && typeof p.hidden === 'object') ? p.hidden : {});
   out.paintCalc = normalizePaintCalc(p.paintCalc, out.rooms);
   out.opts = Object.assign({}, def.opts, (p.opts && typeof p.opts === 'object') ? p.opts : {});
+  out.shoppingChecked = (p.shoppingChecked && typeof p.shoppingChecked === 'object') ? p.shoppingChecked : {};
   return out;
 }
 
@@ -3031,7 +3196,9 @@ function recalcAll() {
   renderOfferPreview(calc);
   syncContractDurationFromOffer();
   syncContractMaterialsModeFromOffer(calc);
+  renderPrivateProfitPanel(calc);
   renderContractPreview(calc);
+  if (showingProtocolInTab3) renderProtocolPreview(calc);
   runSmartController(false);
 }
 
@@ -3820,12 +3987,17 @@ function saveCurrentOffer(withContract = false) {
   const calc = computeTotals();
   const list = getSavedOffers();
   const id = 'off_' + Date.now();
+  const ctrSnap = getCurrentContractSnapshot();
+  const stagesCount = getActivePaymentStages(calc.grandTotal).length;
   const rec = {
     id, savedAt: new Date().toISOString(), offerNumber: state.offerNumber,
     clientName: state.clientName || 'Без име', clientAddress: state.clientAddress || '',
     grandTotal: calc.grandTotal, effLabor: calc.effLabor, effMat: calc.effMat,
-    hasContract: withContract, state: JSON.parse(JSON.stringify(state)),
-    contract: withContract ? getCurrentContractSnapshot() : null
+    hasContract: withContract,
+    status: withContract ? 'active' : 'sent',
+    paidStages: new Array(stagesCount).fill(false),
+    state: JSON.parse(JSON.stringify(state)),
+    contract: ctrSnap
   };
   list.unshift(rec); setSavedOffers(list); lastSavedOfferId = id;
   const banner = document.getElementById('save-confirm-banner');
@@ -3940,27 +4112,157 @@ function importOfferFromFile(evt) {
   reader.readAsText(file); evt.target.value = '';
 }
 
+function getStagesForSavedOffer(o) {
+  const total = Number(o.grandTotal || 0);
+  const scheme = (o.contract && o.contract.scheme) ? Number(o.contract.scheme) : 1;
+  let base;
+  if (scheme === 2) {
+    base = [
+      { pct: 50, label: 'Етап 1 (Аванс и материали)' },
+      { pct: 40, label: 'Етап 2 (Междинно плащане)' },
+      { pct: 10, label: 'Етап 3 (Финал при предаване)' }
+    ];
+  } else if (scheme === 3 && o.contract && Array.isArray(o.contract.customStages) && o.contract.customStages.length) {
+    base = o.contract.customStages.map((s, idx) => ({ pct: Number(s.pct) || 0, label: `Етап ${idx + 1}: ${s.label}` }));
+  } else {
+    base = [
+      { pct: 30, label: 'Етап 1 (Аванс)' },
+      { pct: 30, label: 'Етап 2 (Междинно 1)' },
+      { pct: 30, label: 'Етап 3 (Междинно 2)' },
+      { pct: 10, label: 'Етап 4 (Финал при предаване)' }
+    ];
+  }
+  let running = 0;
+  return base.map((st, idx) => {
+    let amt;
+    if (idx === base.length - 1 && base.reduce((a, b) => a + b.pct, 0) === 100) amt = round2(total - running);
+    else { amt = round2(total * (st.pct / 100)); running = round2(running + amt); }
+    return { ...st, amount: amt };
+  });
+}
+
+function setSavedFilter(f) {
+  savedStatusFilter = f;
+  document.querySelectorAll('#saved-filter-pills .filter-pill').forEach(b => {
+    b.classList.toggle('active', b.getAttribute('data-filter') === f);
+  });
+  renderSavedOffersList();
+}
+
+function updateSavedOfferStatus(id, newStatus) {
+  const list = getSavedOffers();
+  const item = list.find(x => x.id === id);
+  if (!item) return;
+  item.status = newStatus;
+  setSavedOffers(list);
+  renderSavedOffersList();
+  showToast('📊 Статусът на офертата е обновен');
+}
+
+function toggleSavedPaymentsPanel(id) {
+  expandedPaymentsOfferId = (expandedPaymentsOfferId === id) ? null : id;
+  renderSavedOffersList();
+}
+
+function toggleSavedOfferStagePaid(id, stageIdx, checked) {
+  const list = getSavedOffers();
+  const item = list.find(x => x.id === id);
+  if (!item) return;
+  const stages = getStagesForSavedOffer(item);
+  if (!Array.isArray(item.paidStages) || item.paidStages.length !== stages.length) {
+    item.paidStages = new Array(stages.length).fill(false);
+  }
+  item.paidStages[stageIdx] = !!checked;
+  if (item.paidStages.every(Boolean)) {
+    item.status = 'done';
+  } else if (item.paidStages.some(Boolean) && (!item.status || item.status === 'sent')) {
+    item.status = 'active';
+  }
+  setSavedOffers(list);
+  renderSavedOffersList();
+}
+
 function renderSavedOffersList(highlightId = null) {
-  const list = getSavedOffers(); const box = document.getElementById('saved-offers-list');
+  const allList = getSavedOffers();
+  const box = document.getElementById('saved-offers-list');
+  const sumBar = document.getElementById('saved-money-summary');
+
+  let activeSum = 0, doneSum = 0, paidTotalAll = 0;
+  allList.forEach(o => {
+    const st = o.status || 'sent';
+    if (st === 'active') activeSum = round2(activeSum + Number(o.grandTotal || 0));
+    if (st === 'done') doneSum = round2(doneSum + Number(o.grandTotal || 0));
+    const stages = getStagesForSavedOffer(o);
+    const paidArr = Array.isArray(o.paidStages) ? o.paidStages : [];
+    stages.forEach((s, i) => { if (paidArr[i]) paidTotalAll = round2(paidTotalAll + s.amount); });
+  });
+  if (sumBar) {
+    sumBar.innerHTML = allList.length
+      ? `В работа: <strong style="color:#7dd3fc;">${activeSum.toFixed(2)} €</strong> &nbsp;|&nbsp; Приключени: <strong style="color:#4ade80;">${doneSum.toFixed(2)} €</strong> &nbsp;|&nbsp; Реално получени: <strong style="color:#fbbf24;">${paidTotalAll.toFixed(2)} €</strong>`
+      : '';
+  }
+
+  const list = savedStatusFilter === 'all'
+    ? allList
+    : allList.filter(o => (o.status || 'sent') === savedStatusFilter);
+
   if (!list.length) {
-    box.innerHTML = `<div style="padding:14px;text-align:center;color:var(--muted);background:var(--bg);border-radius:10px;">Все още няма запазени оферти. Натисни „💾 Запази оферта“ в таб „2. Оферта“.</div>`;
+    box.innerHTML = `<div style="padding:14px;text-align:center;color:var(--muted);background:var(--bg);border-radius:10px;">${allList.length ? 'Няма оферти в този филтър.' : 'Все още няма запазени оферти. Натисни „💾 Запази оферта“ в таб „2. Оферта“.'}</div>`;
     return;
   }
+
   box.innerHTML = list.map(o => {
     const dt = new Date(o.savedAt).toLocaleString('bg-BG');
+    const st = o.status || 'sent';
+    const stages = getStagesForSavedOffer(o);
+    const paidArr = Array.isArray(o.paidStages) ? o.paidStages : [];
+    let paidAmt = 0;
+    stages.forEach((s, i) => { if (paidArr[i]) paidAmt = round2(paidAmt + s.amount); });
+    const remAmt = round2(Math.max(0, Number(o.grandTotal || 0) - paidAmt));
+    const isExpanded = expandedPaymentsOfferId === o.id;
+
+    const payPanelHtml = isExpanded ? `
+      <div class="pay-tracker-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;font-size:12px;">
+          <strong style="color:#7dd3fc;">💳 Проследяване на плащанията</strong>
+          <span>Платено: <strong style="color:#4ade80;">${paidAmt.toFixed(2)} €</strong> &nbsp;|&nbsp; Остатък: <strong style="color:${remAmt > 0 ? '#fbbf24' : '#4ade80'};">${remAmt.toFixed(2)} €</strong></span>
+        </div>
+        ${stages.map((s, idx) => `
+          <div class="pay-stage-row ${paidArr[idx] ? 'paid' : ''}">
+            <label>
+              <input type="checkbox" ${paidArr[idx] ? 'checked' : ''} onchange="toggleSavedOfferStagePaid('${o.id}', ${idx}, this.checked)" />
+              <span>${escHtml(s.label)} (${s.pct}%)</span>
+            </label>
+            <strong>${s.amount.toFixed(2)} €</strong>
+          </div>
+        `).join('')}
+      </div>
+    ` : '';
+
     return `
       <div class="cat-item ${o.id === highlightId ? 'highlight-saved' : ''}" style="background:var(--bg);border:1px solid var(--border);border-radius:10px;margin-bottom:6px;padding:10px 12px;flex-wrap:wrap;">
-        <div>
-          <div style="font-weight:700;">${escHtml(o.offerNumber)} — ${escHtml(o.clientName)}${o.hasContract ? '<span class="badge-type badge-mat" style="margin-left:6px;">📝 С ДОГОВОР</span>' : ''}</div>
-          <div class="cat-item-meta">${escHtml(o.clientAddress || 'Без адрес')} • Запазена: ${dt} • Труд: ${Number(o.effLabor || 0).toFixed(2)} € | Мат.: ${Number(o.effMat || 0).toFixed(2)} €</div>
+        <div style="flex:1 1 260px;">
+          <div style="font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span>${escHtml(o.offerNumber)} — ${escHtml(o.clientName)}</span>
+            ${o.hasContract ? '<span class="badge-type badge-mat">📝 С ДОГОВОР</span>' : ''}
+            <select class="status-select status-${st}" onchange="updateSavedOfferStatus('${o.id}', this.value)" title="Статус на офертата">
+              <option value="sent" ${st === 'sent' ? 'selected' : ''}>🟡 Изпратена</option>
+              <option value="active" ${st === 'active' ? 'selected' : ''}>🟢 В работа</option>
+              <option value="done" ${st === 'done' ? 'selected' : ''}>✅ Приключена</option>
+              <option value="rejected" ${st === 'rejected' ? 'selected' : ''}>🔴 Отказана</option>
+            </select>
+          </div>
+          <div class="cat-item-meta">${escHtml(o.clientAddress || 'Без адрес')} • Запазена: ${dt} • Труд: ${Number(o.effLabor || 0).toFixed(2)} € | Мат.: ${Number(o.effMat || 0).toFixed(2)} €${paidAmt > 0 ? ` • <strong style="color:#4ade80;">Платено: ${paidAmt.toFixed(2)} €</strong> (остатък ${remAmt.toFixed(2)} €)` : ''}</div>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
           <strong class="cat-price" style="font-size:15px;">${Number(o.grandTotal || 0).toFixed(2)} €</strong>
+          <button class="btn btn-sm ${isExpanded ? 'btn-green' : ''}" onclick="toggleSavedPaymentsPanel('${o.id}')" title="Отметни получени плащания по етапи">💳 Плащания</button>
           <button class="btn btn-sm btn-primary" onclick="loadSavedOffer('${o.id}', false)">📂 Зареди</button>
           <button class="btn btn-sm btn-blue" onclick="loadSavedOffer('${o.id}', true)">📝 Договор</button>
           <button class="btn btn-sm" onclick="downloadSavedOffer('${o.id}')">⬇️ Файл</button>
           <button class="btn btn-sm btn-red" onclick="deleteSavedOffer('${o.id}')">🗑️</button>
         </div>
+        ${payPanelHtml}
       </div>
     `;
   }).join('');
@@ -4502,6 +4804,507 @@ function runLocalFallbackParser(text) {
     : `Чух командата, господин Георгиев. За свободен разговор и сложни команди добавете безплатния си Gemini API ключ в Таб 4.`;
   appendAiMessage('bot', reply);
   speakBulgarian(reply, true);
+}
+
+
+// ================= v4.7.0 MODULE 1: QUICK ROOM PRESETS (1-CLICK) =================
+const ROOM_PRESETS = {
+  refresh: {
+    label: 'Освежаване (грунд + бял латекс + облепяне)',
+    items: [
+      { id: 'srv_zashtita_pod', scope: 'floor' },
+      { id: 'srv_grund', scope: 'all' },
+      { id: 'srv_boya_byalo', scope: 'all' }
+    ]
+  },
+  plaster_paint: {
+    label: 'Шпакловка + Боя (пълен цикъл)',
+    items: [
+      { id: 'srv_zashtita_pod', scope: 'floor' },
+      { id: 'srv_grund', scope: 'all' },
+      { id: 'srv_shpaklovka_gips', scope: 'walls' },
+      { id: 'srv_shpaklovka_fina', scope: 'all' },
+      { id: 'srv_shlaifane', scope: 'all' },
+      { id: 'srv_boya_byalo', scope: 'all' }
+    ]
+  },
+  drywall_ceiling: {
+    label: 'Таван гипсокартон (пълен цикъл)',
+    items: [
+      { id: 'srv_gk_tavan_prav', scope: 'ceiling' },
+      { id: 'srv_gk_fugirane', scope: 'ceiling' },
+      { id: 'srv_grund', scope: 'ceiling' },
+      { id: 'srv_boya_byalo', scope: 'ceiling' }
+    ]
+  },
+  bathroom_tiles: {
+    label: 'Баня (хидроизолация + плочки + силикон)',
+    items: [
+      { id: 'srv_hidro', scope: 'all' },
+      { id: 'srv_fayans', scope: 'walls' },
+      { id: 'srv_granitogres', scope: 'floor' },
+      { id: 'srv_silikonirane', scope: 'perim' }
+    ]
+  },
+  laminate_floor: {
+    label: 'Под ламинат + первази',
+    items: [
+      { id: 'srv_laminat', scope: 'floor' },
+      { id: 'srv_pervazi', scope: 'perim' }
+    ]
+  }
+};
+
+function applyRoomPreset(presetKey) {
+  const preset = ROOM_PRESETS[presetKey];
+  const cur = state.rooms.find(r => r.id === activeRoomId);
+  if (!preset || !cur) return;
+  const m = getRoomMetrics(cur);
+  const hasDims = (m.floor > 0 || m.walls > 0 || m.all > 0 || m.perim > 0);
+  let added = 0, updated = 0;
+
+  preset.items.forEach(pItem => {
+    const src = db.services.find(s => s.id === pItem.id);
+    if (!src) return;
+    const scope = pItem.scope || null;
+    const scopeLbl = scope ? getScopeLabel(scope) : '';
+    const metricVal = scope ? getMetricForScope(m, scope) : 0;
+    const qty = (hasDims && metricVal > 0) ? metricVal : 1;
+    const finalName = scopeLbl ? `${src.name} (${scopeLbl})` : src.name;
+    const existingIdx = cur.items.findIndex(x => x.refId === src.id && x.type === 'labor');
+    const rowObj = {
+      refId: src.id, type: 'labor', cat: src.cat, name: finalName,
+      unit: src.unit, qty: round2(qty), price: round2(Number(src.price) || 0),
+      customPrice: false, wasteAdded: false,
+      areaScope: scope, manualQtyConfirmed: false
+    };
+    if (existingIdx !== -1) {
+      cur.items[existingIdx] = rowObj;
+      updated++;
+    } else {
+      cur.items.push(rowObj);
+      added++;
+    }
+  });
+
+  recalcAll();
+  const dimNote = hasDims ? 'с точните квадратури на стаята' : '(въведи размери горе и количествата ще се сметнат сами)';
+  showToast(`⚡ ${preset.label}: +${added} нови, ${updated} обновени ${dimNote}`);
+}
+
+// ================= v4.7.0 MODULE 2: SHOPPING LIST (MATERIALS ONLY) =================
+function getAggregatedShoppingList() {
+  const map = new Map();
+  for (const r of (state.rooms || [])) {
+    for (const it of (r.items || [])) {
+      if (it.type !== 'mat') continue;
+      const qty = Number(it.qty) || 0;
+      const price = Number(it.price) || 0;
+      if (qty <= 0) continue;
+      const key = it.refId
+        ? `${it.refId}::${it.unit}`
+        : `${(it.name || '').trim().toLowerCase()}::${it.unit}`;
+      if (map.has(key)) {
+        const ex = map.get(key);
+        ex.qty = round2(ex.qty + qty);
+        ex.total = round2(ex.total + round2(qty * price));
+        if (!ex.rooms.includes(r.name)) ex.rooms.push(r.name);
+      } else {
+        map.set(key, {
+          key,
+          name: it.name,
+          unit: it.unit,
+          qty: round2(qty),
+          unitPrice: round2(price),
+          total: round2(qty * price),
+          rooms: [r.name]
+        });
+      }
+    }
+  }
+  return Array.from(map.values());
+}
+
+function openShoppingListModal() {
+  renderShoppingListModal();
+  document.getElementById('shopping-modal').classList.add('open');
+}
+
+function closeShoppingListModal() {
+  document.getElementById('shopping-modal').classList.remove('open');
+}
+
+function toggleShoppingItemCheck(encodedKey, checked) {
+  const key = decodeURIComponent(encodedKey);
+  if (!state.shoppingChecked || typeof state.shoppingChecked !== 'object') state.shoppingChecked = {};
+  if (checked) state.shoppingChecked[key] = true;
+  else delete state.shoppingChecked[key];
+  persistDraftsStore();
+  renderShoppingListModal();
+}
+
+function clearShoppingChecks() {
+  state.shoppingChecked = {};
+  persistDraftsStore();
+  renderShoppingListModal();
+  showToast('↺ Отметките в списъка за магазина са изчистени');
+}
+
+function renderShoppingListModal() {
+  const items = getAggregatedShoppingList();
+  const body = document.getElementById('shop-list-body');
+  const sub = document.getElementById('shop-modal-sub');
+  const totLbl = document.getElementById('shop-total-lbl');
+  const fill = document.getElementById('shop-progress-fill');
+  const checkedMap = state.shoppingChecked || {};
+
+  if (!items.length) {
+    body.innerHTML = `<div style="padding:20px;text-align:center;color:var(--muted);">Няма добавени материали в текущата оферта. Добави материали от каталога или от секцията за Латекс и Грунд.</div>`;
+    sub.textContent = 'Няма материали за пазаруване';
+    totLbl.textContent = 'Общо материали: 0.00 €';
+    if (fill) fill.style.width = '0%';
+    return;
+  }
+
+  let grand = 0, doneCnt = 0;
+  items.forEach(it => {
+    grand = round2(grand + it.total);
+    if (checkedMap[it.key]) doneCnt++;
+  });
+  const pct = Math.round((doneCnt / items.length) * 100);
+  sub.textContent = `Купени / натоварени: ${doneCnt} от ${items.length} позиции (${pct}%)`;
+  totLbl.textContent = `Общо материали: ${grand.toFixed(2)} €`;
+  if (fill) fill.style.width = pct + '%';
+
+  body.innerHTML = items.map(it => {
+    const isChk = !!checkedMap[it.key];
+    const encKey = encodeURIComponent(it.key);
+    return `
+      <div class="shop-row ${isChk ? 'checked' : ''}">
+        <label>
+          <input type="checkbox" ${isChk ? 'checked' : ''} onchange="toggleShoppingItemCheck('${encKey}', this.checked)" />
+          <div>
+            <div style="font-weight:600;">${escHtml(it.name)}</div>
+            <div style="font-size:11px;color:var(--muted);">За: ${escHtml(it.rooms.join(', '))}</div>
+          </div>
+        </label>
+        <div style="text-align:right;white-space:nowrap;">
+          <div style="font-weight:800;color:#7dd3fc;">${it.qty} ${escHtml(it.unit)}</div>
+          <div style="font-size:11.5px;color:#fb923c;">≈ ${it.total.toFixed(2)} €</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function copyShoppingListForViber() {
+  const items = getAggregatedShoppingList();
+  if (!items.length) return alert('Няма материали в списъка.');
+  const checkedMap = state.shoppingChecked || {};
+  let txt = `🛒 СПИСЪК ЗА МАТЕРИАЛИ — ${state.clientName || state.offerNumber}
+`;
+  if (state.clientAddress) txt += `Обект: ${state.clientAddress}
+`;
+  txt += `------------------------
+`;
+  let grand = 0;
+  items.forEach((it, idx) => {
+    grand = round2(grand + it.total);
+    const mark = checkedMap[it.key] ? '✅' : '⬜';
+    txt += `${mark} ${idx + 1}. ${it.name} — ${it.qty} ${it.unit} (≈ ${it.total.toFixed(2)} €)
+`;
+  });
+  txt += `------------------------
+Общо прогнозно: ${grand.toFixed(2)} €`;
+  navigator.clipboard?.writeText(txt).then(() => showToast('📋 Списъкът за магазина е копиран за Viber!'))
+    .catch(() => prompt('Копирай списъка:', txt));
+}
+
+function printShoppingList() {
+  const items = getAggregatedShoppingList();
+  if (!items.length) return alert('Няма материали за печат.');
+  let grand = 0;
+  items.forEach(it => { grand = round2(grand + it.total); });
+  const htmlList = `
+    <div class="paper-header">
+      <div>
+        <div class="paper-company">СПИСЪК ЗА ПАЗАРУВАНЕ (МАТЕРИАЛИ)</div>
+        <div class="paper-meta">Оферта № ${escHtml(state.offerNumber)} • Клиент: ${escHtml(state.clientName || '—')} • Обект: ${escHtml(state.clientAddress || '—')}</div>
+      </div>
+      <div class="paper-meta">Дата: ${new Date().toLocaleDateString('bg-BG')}</div>
+    </div>
+    <table class="paper-table">
+      <thead><tr><th style="width:28px;">ОК</th><th>МАТЕРИАЛ</th><th>ПОМЕЩЕНИЯ</th><th class="num">КОЛ.</th><th class="num">ПРОГНОЗА (€)</th></tr></thead>
+      <tbody>
+        ${items.map(it => `<tr><td>☐</td><td>${escHtml(it.name)}</td><td style="font-size:11.5px;color:#475569;">${escHtml(it.rooms.join(', '))}</td><td class="num"><strong>${it.qty} ${escHtml(it.unit)}</strong></td><td class="num">${it.total.toFixed(2)} €</td></tr>`).join('')}
+      </tbody>
+    </table>
+    <div class="paper-grand-box" style="margin-top:14px;"><span>ОБЩО МАТЕРИАЛИ (прогнозно):</span><span>${grand.toFixed(2)} €</span></div>
+  `;
+  document.getElementById('print-container').innerHTML = `<div class="print-page">${htmlList}</div>`;
+  window.print();
+}
+
+// ================= v4.7.0 MODULE 3: PRIVATE PROFIT & DAILY WAGE CALCULATOR =================
+function getEstimatedWorkDays() {
+  const h = state.hidden || {};
+  const billDays = Math.max(1, Number(company.billableDays ?? 20));
+  if (h.companyOn) {
+    if ((h.companyMode || 'days') === 'days' && Number(h.companyDays) > 0) return Number(h.companyDays);
+    if (h.companyMode === 'months' && Number(h.companyMonths) > 0) return round2(Number(h.companyMonths) * billDays);
+  }
+  const ctrDays = Number(document.getElementById('ctr-days')?.value || 0);
+  if (ctrDays > 0) return ctrDays;
+  return 10;
+}
+
+function renderPrivateProfitPanel(calc = computeTotals()) {
+  const grid = document.getElementById('private-profit-grid');
+  const badge = document.getElementById('profit-days-badge');
+  const discNote = document.getElementById('profit-discount-impact');
+  if (!grid) return;
+
+  const workDays = Math.max(0.5, getEstimatedWorkDays());
+  const fuelCost = state.hidden.fuelOn ? round2(Number(state.hidden.fuelEur) || 0) : 0;
+  const compCost = state.hidden.companyOn ? getEffectiveCompanyOverheadEur() : 0;
+  const directCosts = round2(fuelCost + compCost);
+  const netProfit = round2(calc.afterDiscount - calc.effMat - directCosts);
+  const dailyWage = round2(netProfit / workDays);
+
+  if (badge) badge.textContent = `При ${workDays} раб. дни • Невидимо за клиента`;
+
+  const wageClass = dailyWage >= 100 ? '' : (dailyWage >= 60 ? 'warn' : 'bad');
+  const profitClass = netProfit > 0 ? '' : (netProfit === 0 ? 'info' : 'bad');
+
+  grid.innerHTML = `
+    <div class="profit-metric info">
+      <span class="pm-lbl">Приход без ДДС</span>
+      <span class="pm-val">${calc.afterDiscount.toFixed(2)} €</span>
+    </div>
+    <div class="profit-metric info">
+      <span class="pm-lbl">Материали + Разходи</span>
+      <span class="pm-val">-${round2(calc.effMat + directCosts).toFixed(2)} €</span>
+    </div>
+    <div class="profit-metric ${profitClass}">
+      <span class="pm-lbl">Чиста печалба (обект)</span>
+      <span class="pm-val">${netProfit.toFixed(2)} €</span>
+    </div>
+    <div class="profit-metric ${wageClass}">
+      <span class="pm-lbl">Чист надник / ден</span>
+      <span class="pm-val">${dailyWage.toFixed(2)} €/ден</span>
+    </div>
+  `;
+
+  if (discNote) {
+    const notes = [];
+    if (directCosts > 0) notes.push(`Отчетени разходи: ${fuelCost.toFixed(0)} € гориво + ${compCost.toFixed(2)} € фирмени.`);
+    if (state.opts.discountOn && calc.discountAmount > 0) {
+      notes.push(`⚠️ Отстъпката от ${state.opts.discountPct}% намалява чистата ти печалба с <strong>-${calc.discountAmount.toFixed(2)} €</strong>.`);
+    }
+    if (state.opts.vatOn) notes.push(`ДДС (${calc.vatAmount.toFixed(2)} €) е отделено и не се брои в печалбата.`);
+    discNote.innerHTML = notes.join(' ');
+  }
+}
+
+// ================= v4.7.0 MODULE 5: ACCEPTANCE / HANDOVER PROTOCOL =================
+function buildProtocolHtml(calc, copyLabel = '') {
+  const cName = document.getElementById('ctr-client-name').value.trim() || state.clientName || '........................................';
+  const cEgn = document.getElementById('ctr-client-egn').value.trim() || '........................';
+  const cAddr = document.getElementById('ctr-address').value.trim() || state.clientAddress || '........................................';
+  const cDateRaw = document.getElementById('ctr-date').value;
+  const ctrDate = cDateRaw ? new Date(cDateRaw + 'T00:00:00').toLocaleDateString('bg-BG') : new Date().toLocaleDateString('bg-BG');
+  const todayStr = new Date().toLocaleDateString('bg-BG');
+  const warranty = document.getElementById('ctr-warranty').value || 24;
+  const nonEmptyRooms = calc.computedRooms.filter(r => r.rows.length > 0);
+
+  const roomsSummaryHtml = nonEmptyRooms.length
+    ? nonEmptyRooms.map(r => `
+        <tr>
+          <td><strong>${escHtml(r.name)}</strong></td>
+          <td>${r.rows.map(x => escHtml(x.name)).join('; ')}</td>
+          <td class="num"><strong>${r.roomTotal.toFixed(2)} €</strong></td>
+        </tr>
+      `).join('')
+    : `<tr><td colspan="3" style="text-align:center;color:#64748b;">Съгласно Приложение №1 (Оферта № ${escHtml(state.offerNumber)})</td></tr>`;
+
+  return `
+    ${copyLabel ? `<div style="text-align:right;font-size:11px;font-weight:800;color:#c2410c;margin-bottom:6px;">${escHtml(copyLabel)}</div>` : ''}
+    <div class="paper-header" style="margin-bottom:12px;padding-bottom:10px;">
+      <div class="paper-brand">
+        <img class="paper-logo" src="icon-192.png" alt="Logo" onerror="this.style.display='none'" />
+        <div>
+          <div class="paper-company">ПРИЕМО-ПРЕДАВАТЕЛЕН ПРОТОКОЛ</div>
+          <div class="paper-meta">За завършени и приети СМР по Договор от ${ctrDate} г. и Оферта № ${escHtml(state.offerNumber)}</div>
+        </div>
+      </div>
+      <div style="text-align:right;font-size:12.5px;color:#334155;">
+        <div><strong>${escHtml(company.city)}</strong></div>
+        <div>Дата на предаване: <strong>${todayStr}</strong></div>
+      </div>
+    </div>
+
+    <div class="contract-section">
+      <p>Днес, <strong>${todayStr} г.</strong>, в ${escHtml(company.city)}, долуподписаните:</p>
+      <p>1. <strong>${escHtml(cName)}</strong>, ЕГН/ЛК: ${escHtml(cEgn)}, тел.: ${escHtml(state.clientPhone || '................')}, в качеството си на <strong>ВЪЗЛОЖИТЕЛ</strong>, и</p>
+      <p>2. <strong>${escHtml(company.name)}</strong>${company.eik ? ', ЕИК: ' + escHtml(company.eik) : ''}, представлявано от <strong>${escHtml(company.manager)}</strong>, тел.: ${escHtml(company.phone)}, в качеството си на <strong>ИЗПЪЛНИТЕЛ</strong>,</p>
+      <p>извършихме окончателен оглед на завършените строително-монтажни и довършителни дейности на обект: <strong>${escHtml(cAddr)}</strong> и констатирахме следното:</p>
+    </div>
+
+    <div class="contract-section">
+      <h4>I. Изпълнени дейности по помещения</h4>
+      <table class="paper-table" style="margin-top:6px;">
+        <thead><tr><th style="width:130px;">Помещение</th><th>Извършени дейности / Доставени материали</th><th class="num">Стойност (€)</th></tr></thead>
+        <tbody>${roomsSummaryHtml}</tbody>
+      </table>
+    </div>
+
+    <div class="contract-section">
+      <h4>II. Констатации, Гаранция и Окончателно разплащане</h4>
+      <p><strong>1.</strong> Изпълнителят предаде, а Възложителят огледа и <strong>ПРИЕМА ИЗЦЯЛО И БЕЗ ЗАБЕЛЕЖКИ</strong> извършените СМР по обем, вид и качество, съгласно Оферта № ${escHtml(state.offerNumber)}.</p>
+      <p><strong>2.</strong> Общата окончателна стойност на приетите дейности възлиза на <strong>${calc.grandTotal.toFixed(2)} €</strong> ${state.opts.vatOn ? '(с включен ДДС)' : '(без ДДС)'}. С подписването на настоящия протокол страните потвърждават уреждането на финансовите си взаимоотношения по договора.</p>
+      <p><strong>3.</strong> От датата на подписване на този протокол започва да тече договореният гаранционен срок от <strong>${escHtml(warranty)} месеца</strong> за качеството на извършените СМР.</p>
+      <p style="margin-top:8px;"><strong>Забележки / Допълнения при предаването:</strong> ........................................................................................................................................</p>
+      <p>........................................................................................................................................................................................................................</p>
+    </div>
+
+    <div class="contract-section">
+      <p style="font-size:11.5px;color:#475569;margin-top:8px;">Настоящият протокол се състави и подписа в два еднообразни екземпляра — по един за всяка от страните.</p>
+    </div>
+
+    <div class="sign-grid">
+      <div class="sign-box"><strong>ПРИЕЛ (ВЪЗЛОЖИТЕЛ):</strong><br/>${escHtml(cName)}<div class="sign-line"></div><span style="font-size:11px;color:#64748b;">(подпис)</span></div>
+      <div class="sign-box"><strong>ПРЕДАЛ (ИЗПЪЛНИТЕЛ):</strong><br/>${escHtml(company.name)} (${escHtml(company.manager)})<div class="sign-line"></div><span style="font-size:11px;color:#64748b;">(подпис и печат)</span></div>
+    </div>
+  `;
+}
+
+function renderProtocolPreview(calc = computeTotals()) {
+  const el = document.getElementById('protocol-paper-preview');
+  if (el) el.innerHTML = buildProtocolHtml(calc);
+}
+
+function toggleContractProtocolView() {
+  showingProtocolInTab3 = !showingProtocolInTab3;
+  const ctrEl = document.getElementById('contract-paper-preview');
+  const prtEl = document.getElementById('protocol-paper-preview');
+  const btn = document.getElementById('btn-toggle-protocol');
+  if (showingProtocolInTab3) {
+    renderProtocolPreview();
+    if (ctrEl) ctrEl.style.display = 'none';
+    if (prtEl) prtEl.style.display = 'block';
+    if (btn) btn.textContent = '📝 Обратно към Договор';
+  } else {
+    if (ctrEl) ctrEl.style.display = 'block';
+    if (prtEl) prtEl.style.display = 'none';
+    if (btn) btn.textContent = '📄 Преглед Протокол';
+  }
+}
+
+function printProtocol(copies = 2) {
+  const calc = computeTotals();
+  const container = document.getElementById('print-container');
+  if (copies === 2) {
+    container.innerHTML = `<div class="print-page">${buildProtocolHtml(calc, 'ЕКЗЕМПЛЯР № 1 — ЗА ВЪЗЛОЖИТЕЛЯ')}</div><div class="print-page page-break">${buildProtocolHtml(calc, 'ЕКЗЕМПЛЯР № 2 — ЗА ИЗПЪЛНИТЕЛЯ')}</div>`;
+  } else {
+    container.innerHTML = `<div class="print-page">${buildProtocolHtml(calc, 'ЕЛЕКТРОНЕН ЕКЗЕМПЛЯР')}</div>`;
+  }
+  window.print();
+}
+
+// ================= v4.7.0 MODULE 6: FULL 1-FILE BACKUP & RESTORE =================
+function exportFullAppBackup() {
+  saveDraftState();
+  saveContractDraft();
+  const includeAi = document.getElementById('chk-backup-include-ai')?.checked !== false;
+  const aiSnapshot = includeAi ? aiCfg : Object.assign({}, aiCfg, { apiKey: '' });
+  const payload = {
+    app: 'FixBuild_FullBackup',
+    version: '4.7.0',
+    exportedAt: new Date().toISOString(),
+    company,
+    db,
+    draftsList,
+    activeDraftId,
+    savedOffers: getSavedOffers(),
+    contractDraft: getCurrentContractSnapshot(),
+    aiCfg: aiSnapshot
+  };
+  const dt = new Date().toISOString().slice(0, 10);
+  downloadJsonFile(`FixBuild_FULL_BACKUP_${dt}.json`, payload);
+  showToast(`💾 Пълният Backup е свален (${draftsList.length} чернови, ${payload.savedOffers.length} архивни оферти)!`);
+}
+
+function importFullAppBackup(evt) {
+  const file = evt.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      if (!data || data.app !== 'FixBuild_FullBackup') {
+        alert('❌ Това не е файл от „Пълен Backup“ на FixBuild. За единична оферта използвай бутона „⬆️ Импортирай (.json)“ в секция Запазени оферти.');
+        return;
+      }
+      const dCount = Array.isArray(data.draftsList) ? data.draftsList.length : 0;
+      const sCount = Array.isArray(data.savedOffers) ? data.savedOffers.length : 0;
+      if (!confirm(`Да възстановя ли пълния Backup от ${new Date(data.exportedAt || Date.now()).toLocaleString('bg-BG')}?
+
+• Чернови: ${dCount}
+• Запазени оферти/договори: ${sCount}
+• Ценоразпис и фирмени данни
+
+(Текущите данни в браузъра ще бъдат заменени с тези от Backup файла.)`)) {
+        return;
+      }
+      if (data.company && typeof data.company === 'object') {
+        company = Object.assign({ monthlyOverhead: 250, billableDays: 20 }, DEFAULT_DB.company, data.company);
+        localStorage.setItem(LS_KEYS.company, JSON.stringify(company));
+      }
+      if (data.db && Array.isArray(data.db.services) && Array.isArray(data.db.materials)) {
+        db = data.db;
+        saveDB();
+      }
+      if (Array.isArray(data.draftsList) && data.draftsList.length > 0) {
+        draftsList = data.draftsList.slice(0, 100).map(d => normalizeDraftState(d));
+        const foundActive = draftsList.find(d => d.draftId === data.activeDraftId);
+        state = foundActive || draftsList[0];
+        activeDraftId = state.draftId;
+        activeRoomId = state.rooms[0]?.id || null;
+        persistDraftsStore();
+      }
+      if (Array.isArray(data.savedOffers)) {
+        setSavedOffers(data.savedOffers);
+      }
+      if (data.contractDraft) {
+        localStorage.setItem(LS_KEYS.contractDraft, JSON.stringify(data.contractDraft));
+        loadContractDraft();
+      }
+      if (data.aiCfg && typeof data.aiCfg === 'object') {
+        aiCfg = Object.assign({}, aiCfg, data.aiCfg);
+        localStorage.setItem(LS_KEYS.aiCfg, JSON.stringify(aiCfg));
+        loadAiSettings();
+      }
+      refreshCompanyHeader();
+      updateDBCounters();
+      updateSavedBadge();
+      hydrateInputsFromState();
+      hydrateRoomDimensions();
+      populateCategoryFilter();
+      renderCatalogPicker();
+      renderSavedOffersList();
+      renderPriceEditor();
+      recalcAll();
+      alert(`✅ Пълният Backup е възстановен успешно!
+
+Чернови: ${draftsList.length}
+Запазени оферти: ${getSavedOffers().length}
+Услуги: ${db.services.length} | Материали: ${db.materials.length}`);
+    } catch (e) {
+      alert('❌ Грешка при четене на Backup файла: ' + e.message);
+    }
+  };
+  reader.readAsText(file);
+  evt.target.value = '';
 }
 
 // ================= INIT =================
