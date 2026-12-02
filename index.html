@@ -297,7 +297,7 @@
     </div>
 
     <div style="display:flex; gap:8px; align-items:center;">
-      <input type="text" id="aiTextInput" placeholder="Кажи с глас или напиши команда (напр. „Нова оферта за Иван, Тракия, хол 20 кв.м под и 52 кв.м стени, 2 ръце фина шпакловка и бял латекс“)..." onkeydown="if(event.key==='Enter') sendAiCommand();" />
+      <input type="text" id="aiTextInput" placeholder="Кажете с глас или напишете команда (напр. „Нова оферта за Иван, Тракия, хол 20 кв.м под и 52 кв.м стени, 2 ръце фина шпакловка и бял латекс“)..." onkeydown="if(event.key==='Enter') sendAiCommand();" />
       <button class="btn btn-primary" onclick="sendAiCommand()">Изпрати</button>
     </div>
     <div id="aiInterimText" class="ai-interim"></div>
@@ -576,7 +576,7 @@
       </h2>
       <div class="grid-3">
         <label class="field" style="grid-column: span 2;">Gemini API Ключ (започва с AIza...)
-          <input type="password" id="inpGeminiApiKey" placeholder="Постави тук безплатния си ключ от aistudio.google.com..." />
+          <input type="password" id="inpGeminiApiKey" placeholder="Поставете тук безплатния си ключ от aistudio.google.com..." />
         </label>
         <div style="display:flex; gap:8px; align-items:flex-end;">
           <button class="btn btn-green" onclick="saveApiKeyFromInput()">Запази ключа</button>
@@ -584,7 +584,7 @@
         </div>
       </div>
       <div class="small muted" style="margin-top:8px;">
-        Ключът се пази само локално в твоя телефон/браузър. Когато бутонът горе е на <strong>AI ON</strong>, асистентът разбира команди на български, попълва офертата и те пита с глас за липсващите данни. При <strong>AI OFF</strong> няма никакъв трафик и работиш 100% ръчно.
+        Ключът се пази само локално във Вашия телефон/браузър. Когато бутонът горе е на <strong>AI ON</strong>, асистентът разбира команди на български, попълва офертата и Ви пита с глас за липсващите данни. При <strong>AI OFF</strong> няма никакъв трафик и работите 100% ръчно.
       </div>
     </div>
 
@@ -697,7 +697,7 @@
 <script>
 const EMBEDDED_DEFAULT_DB = {
   "version": "4.6.0",
-  "updated": "2026-12-01",
+  "updated": "2026-12-02",
   "currency": "€",
   "company": {
     "name": "ФИКСБИЛД ГРУП ЕООД",
@@ -3520,6 +3520,8 @@ const KEYS = {
   AI_CFG: 'fixbuild_ai_settings_v46'
 };
 
+const GEMINI_MODEL = 'gemini-flash-lite-latest';
+
 let db = null;
 let draftsList = [];
 let activeDraftId = null;
@@ -3528,6 +3530,7 @@ let aiCfg = { apiKey: '', voiceReply: true, autoListen: true };
 let pendingDeleteConfirm = false;
 let recognition = null;
 let isListening = false;
+let silenceTimer = null;
 
 function uid(prefix='id') {
   return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
@@ -3596,6 +3599,14 @@ function getDailyOverheadRate() {
 }
 
 function initApp() {
+  // Preload speech synthesis voices
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.getVoices();
+    window.speechSynthesis.onvoiceschanged = () => {
+      window.speechSynthesis.getVoices();
+    };
+  }
+
   // 1. Load DB
   try {
     const savedDb = JSON.parse(localStorage.getItem(KEYS.DB) || 'null');
@@ -3636,7 +3647,7 @@ function initApp() {
   } catch (e) {}
 
   if (draftsList.length === 0) {
-    // Migrate existing active draft (e.g. Тодор) if present
+    // Migrate existing active draft if present
     try {
       const legacyDraft = JSON.parse(localStorage.getItem(KEYS.DRAFT) || 'null');
       if (legacyDraft && (legacyDraft.clientName || (legacyDraft.services && legacyDraft.services.length > 0))) {
@@ -3793,12 +3804,20 @@ function createNewDraft(focusName=false) {
   }
   return nd;
 }
-  function safeClearScreen() {
-  const existingEmpty = draftsList.find(d => (!d.clientName || !d.clientName.trim()) && (!d.clientPhone || !d.clientPhone.trim()));
+
+function safeClearScreen() {
+  const existingEmpty = draftsList.find(d =>
+    (!d.clientName || !d.clientName.trim()) &&
+    (!d.clientPhone || !d.clientPhone.trim()) &&
+    (!d.services || d.services.length === 0) &&
+    (!d.materials || d.materials.length === 0)
+  );
   if (existingEmpty) {
     activeDraftId = existingEmpty.id;
     loadDraftIntoUI(existingEmpty);
     persistDraftsList();
+    const inp = document.getElementById('inpClientName');
+    if (inp) inp.focus();
     return;
   }
   createNewDraft(true);
@@ -3832,7 +3851,7 @@ function toggleCurrentDraftFinal() {
 function deleteCurrentDraft() {
   const cur = getActiveDraft();
   const label = cur.clientName || 'тази чернова';
-  if (!confirm(`Сигурен ли си, че искаш да изтриеш "${label}" от списъка?`)) return;
+  if (!confirm(`Сигурен ли сте, че искате да изтриете "${label}" от списъка?`)) return;
   draftsList = draftsList.filter(x => x.id !== cur.id);
   if (draftsList.length === 0) {
     draftsList.push(makeEmptyDraft(''));
@@ -4040,10 +4059,10 @@ function renderLatexRows(d) {
             ${lr.surface==='custom'
               ? `<input type="number" min="0" step="0.5" value="${lr.customArea}" oninput="updateLatexRow(${i}, 'customArea', parseFloat(this.value)||0)" />`
               : `<select onchange="updateLatexRow(${i}, 'coats', parseInt(this.value)||2)">
-                  <option value="1" ${lr.coats==1?'selected':''}>1 ръка</option>
-                  <option value="2" ${lr.coats==2?'selected':''}>2 ръце</option>
-                  <option value="3" ${lr.coats==3?'selected':''}>3 ръце</option>
-                </select>`
+                   <option value="1" ${lr.coats==1?'selected':''}>1 ръка</option>
+                   <option value="2" ${lr.coats==2?'selected':''}>2 ръце</option>
+                   <option value="3" ${lr.coats==3?'selected':''}>3 ръце</option>
+                 </select>`
             }
           </label>
           <label class="field">Цена €/л
@@ -4543,7 +4562,7 @@ function exportOfferPng() {
   let y = 130;
   ctx.fillStyle = '#1e293b';
   ctx.font = 'bold 16px Arial';
-  ctx.fillText(`Клиент: ${d.clientName || 'Клиент'}   |   Обект: ${d.objectAddress || '-'}   |   Дата: ${d.offerDate}`, 32, y);
+  ctx.fillText(`Клиент: ${d.clientName || 'Клиент'} | Обект: ${d.objectAddress || '-'} | Дата: ${d.offerDate}`, 32, y);
   y += 32;
 
   ctx.fillStyle = '#ea580c';
@@ -4714,22 +4733,22 @@ function updateAiApiHint() {
   const hint = document.getElementById('aiApiHint');
   hint.textContent = aiCfg.apiKey
     ? 'Режим: Пълен Gemini AI (свързан с API ключ)'
-    : 'Режим: Локален гласов парсер (добави безплатен Gemini API ключ в Таб 4 за свободен разговор)';
+    : 'Режим: Локален гласов парсер (добавете безплатен Gemini API ключ в Таб 4 за свободен разговор)';
 }
 
 async function testGeminiKey() {
   const key = document.getElementById('inpGeminiApiKey').value.trim();
-  if (!key) { alert('Първо постави Gemini API ключ в полето.'); return; }
+  if (!key) { alert('Първо поставете Gemini API ключ в полето.'); return; }
   aiCfg.apiKey = key;
   saveAiSettings();
   try {
-    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent', {
-   method: 'POST',
-   headers: { 'Content-Type': 'application/json', 'X-goog-api-key': key },
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(key)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ contents: [{ parts: [{ text: 'Отговори с една дума: Готов.' }] }] })
     });
     if (!res.ok) throw new Error('HTTP ' + res.status);
-    alert('Успешна връзка с Gemini AI! Можеш да включиш AI ON горе.');
+    alert('Успешна връзка с Gemini AI! Можете да включите AI ON горе.');
   } catch (e) {
     alert('Грешка при проверка на ключа: ' + e.message);
   }
@@ -4771,7 +4790,7 @@ function appendAiMessage(role, text) {
   const log = document.getElementById('aiChatLog');
   const div = document.createElement('div');
   div.className = 'ai-msg ' + role;
-  div.textContent = (role === 'user' ? 'Ти: ' : 'AI: ') + text;
+  div.textContent = (role === 'user' ? 'Вие: ' : 'AI: ') + text;
   log.appendChild(div);
   log.scrollTop = log.scrollHeight;
 }
@@ -4786,11 +4805,11 @@ function speakBulgarian(text, autoResumeMic=false) {
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'bg-BG';
     u.rate = 0.95;
-  u.pitch = 1.0;
-  const voices = window.speechSynthesis.getVoices();
-  const bgVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('bg'));
-  const bgVoice = bgVoices.find(v => /natural|online|google|kalina|borislav/i.test(v.name)) || bgVoices[0];
-  if (bgVoice) u.voice = bgVoice;
+    u.pitch = 1.0;
+    const voices = window.speechSynthesis.getVoices();
+    const bgVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('bg'));
+    const bgVoice = bgVoices.find(v => /natural|online|google|kalina|borislav/i.test(v.name)) || bgVoices[0];
+    if (bgVoice) u.voice = bgVoice;
 
     u.onstart = () => setAiStatus('AI Асистент: Говори...', 'speaking');
     u.onend = () => {
@@ -4813,57 +4832,65 @@ function startVoiceListening() {
   if (!aiModeOn) return;
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRec) {
-    setAiStatus('Браузърът не поддържа микрофон — пиши в полето долу');
+    setAiStatus('Браузърът не поддържа микрофон — пишете в полето долу');
     return;
   }
   try {
-    if (recognition) recognition.abort();
+    clearTimeout(silenceTimer);
+    if (recognition) {
+      try { recognition.abort(); } catch (e) {}
+    }
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+
     recognition = new SpeechRec();
     recognition.lang = 'bg-BG';
     recognition.interimResults = true;
     recognition.continuous = true;
-  let silenceTimer = null;
-  let accumulatedText = '';
+    let accumulatedText = '';
 
-  recognition.onstart = () => {
-    isListening = true;
-    accumulatedText = '';
-    setAIStatus('Слушам Ви (говорете)...', 'listening');
-    document.getElementById('aiInterimText').textContent = '';
-  };
-  recognition.onresult = (event) => {
-    let interim = '';
-    let finalStr = '';
-    for (let i = 0; i < event.results.length; i++) {
-      const t = event.results[i][0].transcript;
-      if (event.results[i].isFinal) finalStr += t + ' ';
-      else interim += t;
-    }
-    accumulatedText = (finalStr + interim).trim();
-    document.getElementById('aiInterimText').textContent = accumulatedText;
-    clearTimeout(silenceTimer);
-    if (accumulatedText) {
-      silenceTimer = setTimeout(() => {
-        const toSend = accumulatedText;
-        accumulatedText = '';
-        document.getElementById('aiInterimText').textContent = '';
-        document.getElementById('aiTextInput').value = toSend;
-        try { recognition.stop(); } catch (e) {}
-        sendAICommand(toSend);
-      }, 2800);
-    }
+    recognition.onstart = () => {
+      isListening = true;
+      accumulatedText = '';
+      setAiStatus('Слушам Ви (говорете)...', 'listening');
+      document.getElementById('aiInterimText').textContent = '';
     };
+
+    recognition.onresult = (event) => {
+      let interim = '';
+      let finalStr = '';
+      for (let i = 0; i < event.results.length; i++) {
+        const t = event.results[i][0].transcript;
+        if (event.results[i].isFinal) finalStr += t + ' ';
+        else interim += t;
+      }
+      accumulatedText = (finalStr + interim).trim();
+      document.getElementById('aiInterimText').textContent = accumulatedText;
+      clearTimeout(silenceTimer);
+      if (accumulatedText) {
+        silenceTimer = setTimeout(() => {
+          const toSend = accumulatedText;
+          accumulatedText = '';
+          document.getElementById('aiInterimText').textContent = '';
+          document.getElementById('aiTextInput').value = toSend;
+          try { recognition.stop(); } catch (e) {}
+          sendAiCommand(toSend);
+        }, 2800);
+      }
+    };
+
     recognition.onerror = (ev) => {
+      clearTimeout(silenceTimer);
       isListening = false;
       setAiStatus('Микрофон на пауза (' + ev.error + ')');
     };
+
     recognition.onend = () => {
       isListening = false;
       if (aiModeOn && document.getElementById('aiStatusPill').classList.contains('listening')) {
         setAiStatus('AI Асистент: Готов');
       }
     };
+
     recognition.start();
   } catch (e) {
     setAiStatus('Грешка с микрофона: ' + e.message);
@@ -4871,6 +4898,7 @@ function startVoiceListening() {
 }
 
 function stopVoiceAll() {
+  clearTimeout(silenceTimer);
   try { if (recognition) recognition.abort(); } catch (e) {}
   try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
   isListening = false;
@@ -4886,7 +4914,7 @@ async function sendAiCommand(overrideText=null) {
 
   const lower = text.toLowerCase();
   if (lower === 'стоп' || lower === 'готово' || lower === 'край' || lower === 'спри') {
-    const bye = 'Добре, спирам слушането. Ако ти потрябвам пак, натисни Микрофон.';
+    const bye = 'Добре, господин Георгиев, спирам слушането. Ако Ви потрябвам отново, натиснете Микрофон.';
     appendAiMessage('bot', bye);
     speakBulgarian(bye, false);
     return;
@@ -4903,11 +4931,11 @@ async function sendAiCommand(overrideText=null) {
       activeDraftId = draftsList[0].id;
       loadDraftIntoUI(getActiveDraft());
       persistDraftsList();
-      const msg = `Изтрих ${name}. В списъка остават ${draftsList.length} чернови.`;
+      const msg = `Изтрих ${name}, господин Георгиев. В списъка остават ${draftsList.length} чернови.`;
       appendAiMessage('bot', msg);
       speakBulgarian(msg, true);
     } else {
-      const msg = 'Добре, отменям изтриването — офертата си остава запазена.';
+      const msg = 'Добре, господин Георгиев, отменям изтриването — офертата си остава запазена.';
       appendAiMessage('bot', msg);
       speakBulgarian(msg, true);
     }
@@ -4935,7 +4963,7 @@ async function runGeminiAiTurn(userText) {
 
   const systemPrompt = `Ти си вграденият гласов строителен AI асистент на приложението FixBuild v4.6.0 за господин Георгиев (ФИКСБИЛД ГРУП ЕООД, Пловдив).
 Говориш само на естествен, кратък, професионален и учтив български език (обръщаш се винаги на „Вие“ и с „господин Георгиев“, 2-3 изречения максимум, за да звучи добре при четене на глас).
-Винаги връщаш САМО валиден JSON обект без markdown ограждения, със следната структура:
+Винаги връщай САМО валиден JSON обект без markdown ограждения, със следната структура:
 {
   "actions": [
     // възможни действия:
@@ -4951,7 +4979,7 @@ async function runGeminiAiTurn(userText) {
     // {"type":"set_contract","paymentScheme":"1","warrantyMonths":24}
     // {"type":"ask_delete_current"}
   ],
-  "reply": "Кратък отговор на глас какво си направил + ЕДИН конкретен въпрос за липсваща опция (напр. за колко дни да заложим обекта, какъв % непредвидени, дали материалите влизат в офертата или схема на плащане)."
+  "reply": "Кратък и учтив отговор на глас (на Вие, с обръщение господин Георгиев) какво си направил + ЕДИН конкретен въпрос за липсваща опция (напр. за колко дни да заложим обекта, какъв % непредвидени, дали материалите влизат в офертата или схема на плащане)."
 }
 
 ТЕКУЩА ОФЕРТА:
@@ -4966,9 +4994,9 @@ ${srvCatalog}
 КАТАЛОГ МАТЕРИАЛИ (id|име|мярка|цена):
 ${matCatalog}`;
 
-  const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent', {
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(aiCfg.apiKey)}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-goog-api-key': aiCfg.apiKey },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: systemPrompt }] },
       contents: [{ role: 'user', parts: [{ text: userText }] }],
@@ -4984,7 +5012,7 @@ ${matCatalog}`;
   if (Array.isArray(parsed.actions)) {
     applyAiActions(parsed.actions);
   }
-  const reply = parsed.reply || 'Готово, обнових офертата. Какво още да добавим?';
+  const reply = parsed.reply || 'Готово, господин Георгиев, обнових офертата. Какво още да добавим?';
   appendAiMessage('bot', reply);
   speakBulgarian(reply, !pendingDeleteConfirm);
 }
@@ -5097,7 +5125,7 @@ function runLocalFallbackParser(text) {
 
   if (t.includes('изтрий')) {
     pendingDeleteConfirm = true;
-    const q = `Сигурен ли си, че искаш да изтрия офертата на ${d.clientName || 'текущия клиент'}? Кажи Да или Не.`;
+    const q = `Сигурен ли сте, господин Георгиев, че искате да изтрия офертата на ${d.clientName || 'текущия клиент'}? Кажете Да или Не.`;
     appendAiMessage('bot', q);
     speakBulgarian(q, true);
     return;
@@ -5162,8 +5190,8 @@ function runLocalFallbackParser(text) {
   if (mDays) nextQ = 'Да сложим ли 10% или 15% непредвидени разходи и материалите да влизат ли в офертата?';
 
   const reply = doneNotes.length > 0
-    ? `Нанесох ${doneNotes.join(', ')}. Офертата дотук е ${calc.grandTotal.toFixed(2)} €. ${nextQ}`
-    : `Чух командата. За да разбирам свободно всякакви сложни изречения от ценоразписа, добави безплатния си Gemini API ключ в Таб 4. ${nextQ}`;
+    ? `Нанесох ${doneNotes.join(', ')}, господин Георгиев. Офертата дотук е ${calc.grandTotal.toFixed(2)} €. ${nextQ}`
+    : `Чух командата, господин Георгиев. За да разбирам свободно всякакви сложни изречения от ценоразписа, добавете безплатния си Gemini API ключ в Таб 4. ${nextQ}`;
 
   appendAiMessage('bot', reply);
   speakBulgarian(reply, true);
