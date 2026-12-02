@@ -3796,6 +3796,14 @@ function createNewDraft(focusName=false) {
 
 function safeClearScreen() {
   // Keeps all existing drafts in the dropdown intact, opens a fresh clean draft!
+  function safeClearScreen() {
+  const existingEmpty = draftsList.find(d => (!d.clientName || !d.clientName.trim()) && (!d.clientPhone || !d.clientPhone.trim()));
+  if (existingEmpty) {
+    activeDraftId = existingEmpty.id;
+    loadDraftIntoUI(existingEmpty);
+    persistDraftsList();
+    return;
+  }
   createNewDraft(true);
 }
 
@@ -4742,7 +4750,7 @@ function toggleAiMode() {
     drawer.classList.add('open');
     updateAiApiHint();
     if (document.getElementById('aiChatLog').children.length === 0) {
-      const welcome = 'Здравей, Ангеле! Слушам те. Кажи ми за кой клиент правим оферта или какво да добавя.';
+      const welcome = 'Здравейте, господин Георгиев! Слушам Ви. Кажете за кой клиент правим оферта или какво да добавя.';
       appendAiMessage('bot', welcome);
       speakBulgarian(welcome, true);
     } else {
@@ -4780,10 +4788,12 @@ function speakBulgarian(text, autoResumeMic=false) {
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'bg-BG';
-    u.rate = 1.03;
-    const voices = window.speechSynthesis.getVoices();
-    const bgVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('bg'));
-    if (bgVoice) u.voice = bgVoice;
+    u.rate = 0.95;
+  u.pitch = 1.0;
+  const voices = window.speechSynthesis.getVoices();
+  const bgVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('bg'));
+  const bgVoice = bgVoices.find(v => /natural|online|google|kalina|borislav/i.test(v.name)) || bgVoices[0];
+  if (bgVoice) u.voice = bgVoice;
 
     u.onstart = () => setAiStatus('AI Асистент: Говори...', 'speaking');
     u.onend = () => {
@@ -4815,27 +4825,37 @@ function startVoiceListening() {
     recognition = new SpeechRec();
     recognition.lang = 'bg-BG';
     recognition.interimResults = true;
-    recognition.continuous = false;
+    recognition.continuous = true;
+  let silenceTimer = null;
+  let accumulatedText = '';
 
-    recognition.onstart = () => {
-      isListening = true;
-      setAiStatus('Слушам те (говори)...', 'listening');
-      document.getElementById('aiInterimText').textContent = '';
-    };
-    recognition.onresult = (event) => {
-      let interim = '';
-      let finalStr = '';
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        const t = event.results[i][0].transcript;
-        if (event.results[i].isFinal) finalStr += t;
-        else interim += t;
-      }
-      document.getElementById('aiInterimText').textContent = interim;
-      if (finalStr.trim()) {
+  recognition.onstart = () => {
+    isListening = true;
+    accumulatedText = '';
+    setAIStatus('Слушам Ви (говорете)...', 'listening');
+    document.getElementById('aiInterimText').textContent = '';
+  };
+  recognition.onresult = (event) => {
+    let interim = '';
+    let finalStr = '';
+    for (let i = 0; i < event.results.length; i++) {
+      const t = event.results[i][0].transcript;
+      if (event.results[i].isFinal) finalStr += t + ' ';
+      else interim += t;
+    }
+    accumulatedText = (finalStr + interim).trim();
+    document.getElementById('aiInterimText').textContent = accumulatedText;
+    clearTimeout(silenceTimer);
+    if (accumulatedText) {
+      silenceTimer = setTimeout(() => {
+        const toSend = accumulatedText;
+        accumulatedText = '';
         document.getElementById('aiInterimText').textContent = '';
-        document.getElementById('aiTextInput').value = finalStr.trim();
-        sendAiCommand(finalStr.trim());
-      }
+        document.getElementById('aiTextInput').value = toSend;
+        try { recognition.stop(); } catch (e) {}
+        sendAICommand(toSend);
+      }, 2800);
+    }
     };
     recognition.onerror = (ev) => {
       isListening = false;
@@ -4916,8 +4936,8 @@ async function runGeminiAiTurn(userText) {
   const srvCatalog = db.services.map(s => `${s.id}|${s.name}|${s.unit}|${s.price}`).join('\n');
   const matCatalog = db.materials.map(m => `${m.id}|${m.name}|${m.unit}|${m.price}`).join('\n');
 
-  const systemPrompt = `Ти си вграденият гласов строителен AI асистент на приложението FixBuild v4.6.0 за Ангел Георгиев (ФИКСБИЛД ГРУП ЕООД, Пловдив).
-Говориш само на естествен, кратък, приятелски български език (2-3 изречения максимум, за да звучи добре при четене на глас).
+  const systemPrompt = `Ти си вграденият гласов строителен AI асистент на приложението FixBuild v4.6.0 за господин Георгиев (ФИКСБИЛД ГРУП ЕООД, Пловдив).
+Говориш само на естествен, кратък, професионален и учтив български език (обръщаш се винаги на „Вие“ и с „господин Георгиев“, 2-3 изречения максимум, за да звучи добре при четене на глас).
 Винаги връщаш САМО валиден JSON обект без markdown ограждения, със следната структура:
 {
   "actions": [
