@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
   <meta name="theme-color" content="#0f172a" />
-  <title>FixBuild v4.5.4 + AI — Калкулатор, Оферти и Договори | ФИКСБИЛД ГРУП ЕООД</title>
+  <title>FixBuild v4.5.5 + AI — Калкулатор, Оферти и Договори | ФИКСБИЛД ГРУП ЕООД</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icon-192.png" />
   <style>
@@ -566,7 +566,7 @@
       <div>
         <div class="brand-title">
           <span id="hdr-company-name">ФИКСБИЛД ГРУП ЕООД</span>
-          <span class="version-badge">v4.5.4 + AI</span>
+          <span class="version-badge">v4.5.5 + AI</span>
           <button id="btnAiToggle" class="ai-toggle-btn" onclick="toggleAiMode()" title="Включи или изключи гласовия AI асистент">
             <span class="ai-dot"></span>
             <span id="aiToggleLabel">AI OFF</span>
@@ -805,9 +805,10 @@
     <!-- ОПРОСТЕН КАЛКУЛАТОР ЗА ЛАТЕКС (СИНХРОНИЗИРАН СЪС СТАИТЕ ГОРЕ) И ГРУНД (v4.5.3) -->
     <div class="card paint-card" id="paint-calc-card">
       <h2 style="margin-bottom:6px;">
-        <span>🎨 Латекс по стаи и Грунд (синхронизиран)</span>
+        <span>🎨 Материали: Латекс по стаи и Грунд (количества и доставка)</span>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-          <span id="paint-grand-pill" class="dim-pill" style="border-color:rgba(56,189,248,0.45);">Общо латекс и грунд: <strong>0.00 €</strong></span>
+          <span id="paint-grand-pill" class="dim-pill" style="border-color:rgba(56,189,248,0.45);">Общо материали (латекс и грунд): <strong>0.00 €</strong></span>
+          <span id="paint-apply-status" class="room-status-pill" style="display:none;"></span>
           <button type="button" class="btn btn-sm btn-blue" id="btn-toggle-paint" onclick="togglePaintCalc()">🔽 Отвори за сметка</button>
         </div>
       </h2>
@@ -883,7 +884,7 @@
               </select>
             </div>
           </div>
-          <button type="button" class="btn btn-green" onclick="applyPaintCalcToOffer()">➕ Вкарай латекса и грунда в офертата</button>
+          <button type="button" class="btn btn-green" id="btn-apply-paint" onclick="applyPaintCalcToOffer()">➕ Вкарай латекса и грунда в офертата</button>
         </div>
       </div>
     </div>
@@ -1638,11 +1639,7 @@ function persistDraftsStore() {
 }
 
 function computeDraftQuickTotal(d) {
-  let sum = 0;
-  (d.rooms || []).forEach(r => {
-    (r.items || []).forEach(it => { sum += (Number(it.qty) || 0) * (Number(it.price) || 0); });
-  });
-  return round2(sum);
+  return computeTotalsForDraft(d).grandTotal;
 }
 
 function toggleDraftDropdown(ev) {
@@ -2744,7 +2741,35 @@ function recalcPaintPreview() {
     else pEl.textContent = 'Няма зададена квадратура.';
   }
   const gPill = document.getElementById('paint-grand-pill');
-  if (gPill) gPill.innerHTML = `Общо латекс и грунд: <strong>${sum.grandCost.toFixed(2)} €</strong>`;
+  if (gPill) gPill.innerHTML = `Общо материали (латекс и грунд): <strong>${sum.grandCost.toFixed(2)} €</strong>`;
+
+  const appliedItems = (state.rooms || []).flatMap(r => (r.items || []).filter(it => it.fromPaintCalc));
+  const appliedTotal = round2(appliedItems.reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.price) || 0), 0));
+  const stEl = document.getElementById('paint-apply-status');
+  const applyBtn = document.getElementById('btn-apply-paint');
+
+  if (stEl) {
+    if (sum.grandCost <= 0 && appliedTotal <= 0) {
+      stEl.style.display = 'none';
+    } else if (appliedItems.length > 0 && Math.abs(appliedTotal - sum.grandCost) < 0.02) {
+      stEl.style.display = 'inline-flex';
+      stEl.className = 'room-status-pill room-status-ok';
+      stEl.textContent = `✓ Вкарано в офертата (${appliedTotal.toFixed(2)} €)`;
+    } else if (appliedItems.length > 0) {
+      stEl.style.display = 'inline-flex';
+      stEl.className = 'room-status-pill room-status-warn';
+      stEl.textContent = `⚠️ Променено — натисни „Вкарай в офертата“ (сега е ${appliedTotal.toFixed(2)} €)`;
+    } else {
+      stEl.style.display = 'inline-flex';
+      stEl.className = 'room-status-pill room-status-warn';
+      stEl.textContent = '⚠️ Не е добавено в офертата — натисни бутона долу';
+    }
+  }
+  if (applyBtn) {
+    applyBtn.textContent = sum.grandCost > 0
+      ? `➕ Вкарай латекса и грунда в офертата (+${sum.grandCost.toFixed(2)} €)`
+      : '➕ Вкарай латекса и грунда в офертата';
+  }
 }
 
 function applyPaintCalcToOffer() {
@@ -2857,24 +2882,39 @@ function removeDuplicateRowsInActiveRoom() {
 }
 
 // ================= CALCULATION ENGINE =================
-function computeTotals() {
+function getCompanyOverheadForDraft(d) {
+  const h = (d && d.hidden) || {};
+  const mode = h.companyMode || 'days';
+  const monthly = Math.max(0, Number(company.monthlyOverhead ?? 250));
+  const dailyRate = getCompanyDailyRate();
+  if (mode === 'days') return round2(Math.max(0, Number(h.companyDays) || 0) * dailyRate);
+  if (mode === 'months') return round2(Math.max(0, Number(h.companyMonths) || 0) * monthly);
+  return round2(Math.max(0, Number(h.companyEur) || 0));
+}
+
+function computeTotalsForDraft(d) {
+  if (!d) d = state;
+  const rooms = Array.isArray(d.rooms) ? d.rooms : [];
+  const hidden = d.hidden || {};
+  const opts = d.opts || {};
+
   let rawLabor = 0; let rawMat = 0;
-  for (const r of state.rooms) {
-    for (const it of r.items) {
+  for (const r of rooms) {
+    for (const it of (r.items || [])) {
       const q = Number(it.qty) || 0; const p = Number(it.price) || 0;
       if (it.type === 'labor') rawLabor += round2(q * p);
       else rawMat += round2(q * p);
     }
   }
   rawLabor = round2(rawLabor); rawMat = round2(rawMat);
-  const weekendMult = state.opts.weekendOn ? (1 + (state.opts.weekendPct / 100)) : 1;
+  const weekendMult = opts.weekendOn ? (1 + ((Number(opts.weekendPct) || 0) / 100)) : 1;
   const baseLaborAfterWeekend = round2(rawLabor * weekendMult);
 
   let hiddenSum = 0;
-  if (state.hidden.unforeseenOn) hiddenSum += round2(baseLaborAfterWeekend * (state.hidden.unforeseenPct / 100));
-  if (state.hidden.generalOn) hiddenSum += round2(state.hidden.generalEur);
-  if (state.hidden.fuelOn) hiddenSum += round2(state.hidden.fuelEur);
-  if (state.hidden.companyOn) hiddenSum += getEffectiveCompanyOverheadEur();
+  if (hidden.unforeseenOn) hiddenSum += round2(baseLaborAfterWeekend * ((Number(hidden.unforeseenPct) || 0) / 100));
+  if (hidden.generalOn) hiddenSum += round2(Number(hidden.generalEur) || 0);
+  if (hidden.fuelOn) hiddenSum += round2(Number(hidden.fuelEur) || 0);
+  if (hidden.companyOn) hiddenSum += getCompanyOverheadForDraft(d);
   hiddenSum = round2(hiddenSum);
 
   const laborMult = baseLaborAfterWeekend > 0
@@ -2882,9 +2922,9 @@ function computeTotals() {
     : weekendMult;
 
   let effLabor = 0; let effMat = 0;
-  const computedRooms = state.rooms.map(r => {
+  const computedRooms = rooms.map(r => {
     let roomTotal = 0;
-    const rows = r.items.map(it => {
+    const rows = (r.items || []).map(it => {
       const q = Number(it.qty) || 0; const baseP = Number(it.price) || 0;
       const effP = it.type === 'labor' ? round2(baseP * laborMult) : round2(baseP);
       const lineTotal = round2(q * effP);
@@ -2897,12 +2937,16 @@ function computeTotals() {
   });
 
   const subTotal = round2(effLabor + effMat);
-  const discountAmount = state.opts.discountOn ? round2(subTotal * (state.opts.discountPct / 100)) : 0;
+  const discountAmount = opts.discountOn ? round2(subTotal * ((Number(opts.discountPct) || 0) / 100)) : 0;
   const afterDiscount = round2(subTotal - discountAmount);
-  const vatAmount = state.opts.vatOn ? round2(afterDiscount * 0.20) : 0;
+  const vatAmount = opts.vatOn ? round2(afterDiscount * 0.20) : 0;
   const grandTotal = round2(afterDiscount + vatAmount);
 
   return { rawLabor, rawMat, hiddenSum, laborMult, effLabor, effMat, subTotal, discountAmount, afterDiscount, vatAmount, grandTotal, computedRooms };
+}
+
+function computeTotals() {
+  return computeTotalsForDraft(state);
 }
 
 function recalcAll() {
