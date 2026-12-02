@@ -3793,9 +3793,6 @@ function createNewDraft(focusName=false) {
   }
   return nd;
 }
-
-function safeClearScreen() {
-  // Keeps all existing drafts in the dropdown intact, opens a fresh clean draft!
   function safeClearScreen() {
   const existingEmpty = draftsList.find(d => (!d.clientName || !d.clientName.trim()) && (!d.clientPhone || !d.clientPhone.trim()));
   if (existingEmpty) {
