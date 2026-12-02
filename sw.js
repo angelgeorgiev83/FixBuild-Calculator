@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fixbuild-v4.6.0-cache';
+const CACHE_NAME = 'fixbuild-v4.5.2-cache';
 const ASSETS = [
   './',
   './index.html',
