@@ -139,6 +139,18 @@
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
 
+
+    .draft-bar-card {
+      background: linear-gradient(135deg, #1e293b 0%, #17253b 100%);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+    }
+    .badge-info {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700;
+      background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .btn-amber { background: #d97706; border-color: #d97706; color: #fff; }
+
     .card {
       background: var(--surface); border: 1px solid var(--border);
       border-radius: 14px; padding: 14px; margin-bottom: 14px;
@@ -569,6 +581,23 @@
 
   <!-- ===================== TAB 1: ОБЕКТ / КАЛКУЛАТОР ===================== -->
   <section id="tab-calc" class="tab-panel active">
+    <!-- 100 DRAFTS DROPDOWN MANAGER -->
+    <div class="card draft-bar-card">
+      <h2>
+        <span>📑 Мениджър на чернови <span class="badge-info" id="draft-count-badge">1 / 100</span></span>
+        <span style="font-size:11.5px; color:var(--muted);">Всяка промяна се пази автоматично в избраната чернова</span>
+      </h2>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <div style="flex: 1 1 300px;">
+          <select id="draft-selector" onchange="selectDraftById(this.value)"></select>
+        </div>
+        <button class="btn btn-green btn-sm" onclick="createNewDraft(true)">+ Нова чернова</button>
+        <button class="btn btn-blue btn-sm" onclick="duplicateCurrentDraft()">📋 Копирай (Вариант 2)</button>
+        <button class="btn btn-amber btn-sm" onclick="safeClearScreen()" title="Отваря чиста празна форма, без да изтрива запазените чернови">🧹 Изчисти екрана</button>
+        <button class="btn btn-red btn-sm" onclick="deleteCurrentDraft()">🗑️ Изтрий</button>
+      </div>
+    </div>
+
     <div class="card">
       <h2>
         <span>📋 Данни за обекта и клиента</span>
@@ -1217,14 +1246,17 @@ const LS_KEYS = {
   saved: 'fixbuild_saved_offers_v44',
   company: 'fixbuild_company_v44',
   contractDraft: 'fixbuild_contract_draft_v44',
-  aiCfg: 'fixbuild_ai_settings_v46'
+  aiCfg: 'fixbuild_ai_settings_v46',
+  draftsList: 'fixbuild_drafts_list_v453'
 };
 
 const GEMINI_MODEL = 'gemini-flash-lite-latest';
 
 let db = loadDB();
 let company = loadCompany();
-let state = loadDraft();
+let draftsList = [];
+let activeDraftId = null;
+let state = initDraftsStore();
 let pickerMode = 'labor';
 let editorMode = 'labor';
 let activeRoomId = state.rooms[0]?.id || null;
@@ -1462,22 +1494,216 @@ function createEmptyDraft() {
   };
 }
 
-function loadDraft() {
+function normalizeDraftState(p) {
+  const def = createEmptyDraft();
+  if (!p || typeof p !== 'object') return def;
+  const out = Object.assign({}, def, p);
+  out.draftId = out.draftId || ('dr_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6));
+  if (!out.clientAddress && p.objectAddress) out.clientAddress = p.objectAddress;
+  if (!out.offerNote && p.offerNotes) out.offerNote = p.offerNotes;
+
+  if (Array.isArray(p.rooms) && p.rooms.length > 0) {
+    out.rooms = p.rooms.map((r, idx) => {
+      const nr = {
+        id: (r && r.id) ? String(r.id) : ('r_' + idx + '_' + Date.now()),
+        name: (r && r.name) ? String(r.name) : ('Стая ' + (idx + 1)),
+        dims: normalizeDims(r && r.dims ? r.dims : null),
+        items: Array.isArray(r && r.items) ? r.items.filter(Boolean) : []
+      };
+      // Migrate v4.6.0 room fields (floorArea/wallArea) safely if present
+      if (r && !r.dims && (r.floorArea || r.wallArea)) {
+        nr.dims.mode = 'direct';
+        nr.dims.directFloor = r.floorArea || '';
+        nr.dims.directWalls = r.wallArea || '';
+        nr.dims.directPerim = r.perimeter || '';
+      }
+      return nr;
+    });
+  } else {
+    out.rooms = def.rooms;
+  }
+
+  // Migrate v4.6.0 top-level services/materials into first room if rooms have no items
+  const totalRoomItems = out.rooms.reduce((s, r) => s + r.items.length, 0);
+  if (totalRoomItems === 0 && (Array.isArray(p.services) || Array.isArray(p.materials))) {
+    if (Array.isArray(p.services)) {
+      p.services.forEach(s => {
+        if (!s || !s.name) return;
+        const targetRoom = out.rooms.find(r => r.name === s.room) || out.rooms[0];
+        targetRoom.items.push({
+          refId: s.id || '', type: 'labor', cat: 'Труд', name: s.name,
+          unit: s.unit || 'кв.м', qty: Number(s.qty) || 1,
+          price: Number(s.basePrice != null ? s.basePrice : s.price) || 0,
+          customPrice: false, wasteAdded: false
+        });
+      });
+    }
+    if (Array.isArray(p.materials)) {
+      p.materials.forEach(m => {
+        if (!m || !m.name) return;
+        out.rooms[0].items.push({
+          refId: m.id || '', type: 'mat', cat: 'Материали', name: m.name,
+          unit: m.unit || 'бр.', qty: Number(m.qty) || 1,
+          price: Number(m.unitPrice != null ? m.unitPrice : m.price) || 0,
+          customPrice: false, wasteAdded: false
+        });
+      });
+    }
+  }
+
+  out.hidden = Object.assign({}, def.hidden, (p.hidden && typeof p.hidden === 'object') ? p.hidden : {});
+  out.paintCalc = normalizePaintCalc(p.paintCalc, out.rooms);
+  out.opts = Object.assign({}, def.opts, (p.opts && typeof p.opts === 'object') ? p.opts : {});
+  return out;
+}
+
+function initDraftsStore() {
+  draftsList = [];
   try {
-    const raw = localStorage.getItem(LS_KEYS.draft);
-    if (raw) {
-      const p = JSON.parse(raw);
-      if (p && Array.isArray(p.rooms) && p.rooms.length) {
-        const def = createEmptyDraft();
-        p.rooms.forEach(r => { r.dims = normalizeDims(r.dims); });
-        p.hidden = Object.assign(def.hidden, p.hidden || {});
-        p.paintCalc = normalizePaintCalc(p.paintCalc, p.rooms);
-        p.opts = Object.assign(def.opts, p.opts || {});
-        return p;
+    const rawList = localStorage.getItem(LS_KEYS.draftsList);
+    if (rawList) {
+      const parsed = JSON.parse(rawList);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        draftsList = parsed.slice(0, 100).map(d => normalizeDraftState(d));
       }
     }
   } catch (e) {}
-  return createEmptyDraft();
+
+  if (draftsList.length === 0) {
+    try {
+      const rawSingle = localStorage.getItem(LS_KEYS.draft);
+      if (rawSingle) {
+        draftsList.push(normalizeDraftState(JSON.parse(rawSingle)));
+      }
+    } catch (e) {}
+  }
+
+  if (draftsList.length === 0) {
+    draftsList.push(normalizeDraftState(createEmptyDraft()));
+  }
+
+  activeDraftId = draftsList[0].draftId;
+  return draftsList[0];
+}
+
+function persistDraftsStore() {
+  if (draftsList.length > 100) draftsList = draftsList.slice(0, 100);
+  try {
+    localStorage.setItem(LS_KEYS.draftsList, JSON.stringify(draftsList));
+    localStorage.setItem(LS_KEYS.draft, JSON.stringify(state));
+  } catch (e) {}
+  renderDraftSelector();
+}
+
+function computeDraftQuickTotal(d) {
+  let sum = 0;
+  (d.rooms || []).forEach(r => {
+    (r.items || []).forEach(it => { sum += (Number(it.qty) || 0) * (Number(it.price) || 0); });
+  });
+  return round2(sum);
+}
+
+function renderDraftSelector() {
+  const sel = document.getElementById('draft-selector');
+  const badge = document.getElementById('draft-count-badge');
+  if (badge) badge.textContent = `${draftsList.length} / 100`;
+  if (!sel) return;
+  sel.innerHTML = draftsList.map((d, idx) => {
+    const title = (d.clientName && d.clientName.trim()) ? d.clientName.trim() : 'Нова неозаглавена чернова';
+    const addr = (d.clientAddress && d.clientAddress.trim()) ? ` (${d.clientAddress.trim()})` : '';
+    const tot = computeDraftQuickTotal(d);
+    return `<option value="${escHtml(d.draftId)}" ${d.draftId === activeDraftId ? 'selected' : ''}>#${idx + 1} • ${escHtml(title)}${escHtml(addr)} — ${tot.toFixed(2)} €</option>`;
+  }).join('');
+}
+
+function selectDraftById(id) {
+  const found = draftsList.find(d => d.draftId === id);
+  if (!found) return;
+  activeDraftId = found.draftId;
+  state = found;
+  activeRoomId = state.rooms[0]?.id || null;
+  hydrateInputsFromState();
+  hydrateRoomDimensions();
+  syncContractInputsFromOffer(true);
+  recalcAll();
+}
+
+function createNewDraft(focusName = false) {
+  if (draftsList.length >= 100) {
+    alert('Достигнат е лимитът от 100 чернови. Изтрий някоя стара чернова, за да добавиш нова.');
+    return null;
+  }
+  const nd = normalizeDraftState(createEmptyDraft());
+  draftsList.unshift(nd);
+  activeDraftId = nd.draftId;
+  state = nd;
+  activeRoomId = state.rooms[0]?.id || null;
+  hydrateInputsFromState();
+  hydrateRoomDimensions();
+  syncContractInputsFromOffer(true);
+  recalcAll();
+  if (focusName) {
+    const inp = document.getElementById('client-name');
+    if (inp) inp.focus();
+  }
+  showToast('➕ Създадена е нова чернова!');
+  return nd;
+}
+
+function isDraftEmpty(d) {
+  if (!d) return false;
+  const hasClient = (d.clientName && d.clientName.trim()) || (d.clientPhone && d.clientPhone.trim()) || (d.clientAddress && d.clientAddress.trim());
+  const hasItems = (d.rooms || []).some(r => (r.items || []).length > 0);
+  return !hasClient && !hasItems;
+}
+
+function safeClearScreen() {
+  const existingEmpty = draftsList.find(d => isDraftEmpty(d));
+  if (existingEmpty) {
+    selectDraftById(existingEmpty.draftId);
+    const inp = document.getElementById('client-name');
+    if (inp) inp.focus();
+    showToast('🧹 Отворена е чиста форма (без да се трупат празни чернови)');
+    return;
+  }
+  createNewDraft(true);
+}
+
+function duplicateCurrentDraft() {
+  if (draftsList.length >= 100) {
+    alert('Достигнат е лимитът от 100 чернови.');
+    return;
+  }
+  const copy = normalizeDraftState(JSON.parse(JSON.stringify(state)));
+  copy.draftId = 'dr_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+  copy.offerNumber = makeDefaultOfferNumber();
+  copy.clientName = (state.clientName || 'Оферта') + ' (Вариант 2)';
+  draftsList.unshift(copy);
+  activeDraftId = copy.draftId;
+  state = copy;
+  activeRoomId = state.rooms[0]?.id || null;
+  hydrateInputsFromState();
+  hydrateRoomDimensions();
+  syncContractInputsFromOffer(true);
+  recalcAll();
+  showToast('📋 Създадено е копие (Вариант 2)!');
+}
+
+function deleteCurrentDraft() {
+  const label = (state.clientName && state.clientName.trim()) ? state.clientName.trim() : 'тази чернова';
+  if (!confirm(`Да изтрия ли "${label}" от списъка с чернови?`)) return;
+  draftsList = draftsList.filter(d => d.draftId !== activeDraftId);
+  if (draftsList.length === 0) {
+    draftsList.push(normalizeDraftState(createEmptyDraft()));
+  }
+  activeDraftId = draftsList[0].draftId;
+  state = draftsList[0];
+  activeRoomId = state.rooms[0]?.id || null;
+  hydrateInputsFromState();
+  hydrateRoomDimensions();
+  syncContractInputsFromOffer(true);
+  recalcAll();
+  showToast('🗑️ Черновата е изтрита.');
 }
 
 function saveDraftState() {
@@ -1516,7 +1742,7 @@ function saveDraftState() {
     vatOn: document.getElementById('opt-vat-on').checked,
     prelimOn: document.getElementById('opt-prelim-on').checked
   };
-  localStorage.setItem(LS_KEYS.draft, JSON.stringify(state));
+  persistDraftsStore();
 }
 
 function hydrateInputsFromState() {
@@ -3553,9 +3779,14 @@ function clearCurrentOffer(skipConfirm = false) {
   if (!skipConfirm && hasAnything && !confirm('Да изчистя ли текущата оферта (клиент, размери и всички добавени дейности/материали), за да започнеш на чисто?\n\n(Ако текущата ти трябва, първо натисни „💾 Запази оферта“.)')) {
     return;
   }
-  state = createEmptyDraft();
+  const prevId = activeDraftId;
+  state = normalizeDraftState(createEmptyDraft());
+  state.draftId = prevId || state.draftId;
+  activeDraftId = state.draftId;
+  const idx = draftsList.findIndex(d => d.draftId === activeDraftId);
+  if (idx !== -1) draftsList[idx] = state; else draftsList.unshift(state);
   activeRoomId = state.rooms[0].id;
-  localStorage.setItem(LS_KEYS.draft, JSON.stringify(state));
+  persistDraftsStore();
   const banner = document.getElementById('save-confirm-banner');
   if (banner) banner.classList.remove('show');
   document.getElementById('ctr-client-egn').value = '';
@@ -4082,6 +4313,8 @@ function runLocalFallbackParser(text) {
 
 // ================= INIT =================
 window.addEventListener('DOMContentLoaded', () => {
+  try {
+  renderDraftSelector();
   if ('speechSynthesis' in window) {
     window.speechSynthesis.getVoices();
     window.speechSynthesis.onvoiceschanged = () => { window.speechSynthesis.getVoices(); };
@@ -4130,6 +4363,17 @@ window.addEventListener('DOMContentLoaded', () => {
       window.location.reload();
     });
     navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+  } catch (initErr) {
+    console.error('FixBuild init recovery:', initErr);
+    state = normalizeDraftState(createEmptyDraft());
+    draftsList = [state];
+    activeDraftId = state.draftId;
+    activeRoomId = state.rooms[0].id;
+    persistDraftsStore();
+    hydrateInputsFromState();
+    hydrateRoomDimensions();
+    recalcAll();
   }
 });
 </script>
