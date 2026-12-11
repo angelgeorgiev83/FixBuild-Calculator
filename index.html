@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
   <meta name="theme-color" content="#0f172a" />
-  <title>FixBuild v4.8.2 + AI — Калкулатор, Оферти и Договори | ФИКСБИЛД ГРУП ЕООД</title>
+  <title>FixBuild v4.8.3 + AI — Калкулатор, Оферти и Договори | ФИКСБИЛД ГРУП ЕООД</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icon-192.png" />
   <style>
@@ -707,7 +707,7 @@
       <div>
         <div class="brand-title">
           <span id="hdr-company-name">ФИКСБИЛД ГРУП ЕООД</span>
-          <span class="version-badge">v4.8.2 + AI</span>
+          <span class="version-badge">v4.8.3 + AI</span>
           <button id="btnAiToggle" class="ai-toggle-btn" onclick="toggleAiMode()" title="Включи или изключи гласовия AI асистент">
             <span class="ai-dot"></span>
             <span id="aiToggleLabel">AI OFF</span>
@@ -1598,6 +1598,10 @@
           <button class="btn btn-primary" onclick="updatePricesFromOnline()">🔄 Обнови от prices.json</button>
           <button class="btn" onclick="restoreBackupPrices()">↩️ Възстанови предишна версия</button>
           <button class="btn btn-green" onclick="exportPricesJson()">⬇️ Експорт prices.json</button>
+          <label class="btn btn-blue" style="cursor:pointer;">
+            ⬆️ Импорт prices.json (от Mobile)
+            <input type="file" accept=".json" style="display:none;" onchange="importPricesFromFile(event)" />
+          </label>
         </div>
         <div id="update-status-msg" style="margin-top:8px;font-size:12px;color:var(--muted);"></div>
       </div>
@@ -4638,6 +4642,40 @@ function restoreBackupPrices() {
 }
 
 function exportPricesJson() { db.updated = new Date().toISOString().slice(0, 10); db.company = company; downloadJsonFile('prices.json', db); }
+
+function importPricesFromFile(evt) {
+  const file = evt.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      const services = Array.isArray(data.services) ? data.services : (Array.isArray(data.laborCatalog) ? data.laborCatalog : null);
+      const materials = Array.isArray(data.materials) ? data.materials : (Array.isArray(data.materialCatalog) ? data.materialCatalog : null);
+      if (!services && !materials) throw new Error('Невалиден файл prices.json');
+      localStorage.setItem(LS_KEYS.dbBackup, JSON.stringify(db));
+      if (services) db.services = services;
+      if (materials) db.materials = materials;
+      db.updated = new Date().toISOString().slice(0, 10);
+      saveDB();
+      const synced = syncDraftPricesWithCatalog(false);
+      populateCategoryFilter();
+      renderCatalogPicker();
+      renderPriceEditor();
+      recalcPaintPreview();
+      recalcAll();
+      const msg = document.getElementById('update-status-msg');
+      if (msg) {
+        msg.innerHTML = `<span style="color:#4ade80;">✅ Импортирани цени от файл: ${db.services.length} услуги, ${db.materials.length} материала${synced > 0 ? ' • Обновени ' + synced + ' цени в текущата оферта.' : ''}</span>`;
+      }
+      showToast(`✅ Заредени ${db.services.length} услуги и ${db.materials.length} материала!`);
+    } catch (e) {
+      alert('❌ Грешка при зареждане на prices.json: ' + e.message);
+    }
+  };
+  reader.readAsText(file);
+  evt.target.value = '';
+}
 function setEditorMode(mode) {
   editorMode = mode;
   document.getElementById('ed-tab-labor').className = mode === 'labor' ? 'btn btn-sm btn-primary' : 'btn btn-sm';
