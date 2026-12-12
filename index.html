@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
   <meta name="theme-color" content="#0f172a" />
-  <title>FixBuild v4.8.4 + AI — Калкулатор, Оферти и Договори | ФИКСБИЛД ГРУП ЕООД</title>
+  <title>FixBuild v4.8.5 + AI — Калкулатор, Оферти и Договори | ФИКСБИЛД ГРУП ЕООД</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icon-192.png" />
   <style>
@@ -707,7 +707,7 @@
       <div>
         <div class="brand-title">
           <span id="hdr-company-name">ФИКСБИЛД ГРУП ЕООД</span>
-          <span class="version-badge">v4.8.4 + AI</span>
+          <span class="version-badge">v4.8.5 + AI</span>
           <button id="btnAiToggle" class="ai-toggle-btn" onclick="toggleAiMode()" title="Включи или изключи гласовия AI асистент">
             <span class="ai-dot"></span>
             <span id="aiToggleLabel">AI OFF</span>
@@ -1545,7 +1545,7 @@
         Въведете същия <strong>GitHub Token</strong> и <strong>Cloud ID (Gist ID)</strong>, които са в телефона (FixBuild Mobile → Фирма). С 1 клик прехвърляте офертите от телефона тук и синхронизирате цените двупосочно.
       </p>
       <div class="grid-2" style="margin-bottom:10px;">
-        <label class="field">GitHub Token (право <code>gist</code>)
+        <label class="field">GitHub Token (право gist)
           <input type="password" id="pcCloudToken" placeholder="ghp_... или github_pat_..." oninput="savePcCloudCfg()" />
         </label>
         <label class="field">Cloud ID (Gist ID — от телефона или празно при 1-во качване)
@@ -4709,10 +4709,13 @@ function loadPcCloudCfg() {
   } catch { return {}; }
 }
 function savePcCloudCfg(extra = {}) {
-  const prev = loadPcCloudCfg();
+  let prev = {};
+  try { prev = JSON.parse(localStorage.getItem(PC_CLOUD_KEY) || '{}'); } catch {}
+  const tEl = document.getElementById('pcCloudToken');
+  const gEl = document.getElementById('pcCloudGistId');
   const cfg = {
-    token: (document.getElementById('pcCloudToken')?.value || prev.token || '').trim(),
-    gistId: (document.getElementById('pcCloudGistId')?.value || prev.gistId || '').trim(),
+    token: (tEl ? tEl.value : (prev.token || '')).trim(),
+    gistId: (gEl ? gEl.value : (prev.gistId || '')).trim(),
     lastSync: extra.lastSync || prev.lastSync || ''
   };
   localStorage.setItem(PC_CLOUD_KEY, JSON.stringify(cfg));
@@ -4726,7 +4729,7 @@ async function pcCloudPush() {
   if (st) st.textContent = '⏳ Качване на цените в облака...';
   try {
     const pricesPayload = {
-      app: 'FixBuild-Prices', version: db.version || '4.8.4',
+      app: 'FixBuild-Prices', version: db.version || '4.8.5',
       updated: new Date().toISOString().slice(0, 10),
       services: db.services, materials: db.materials,
       laborCatalog: db.services, materialCatalog: db.materials
