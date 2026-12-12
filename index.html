@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
   <meta name="theme-color" content="#0f172a" />
-  <title>FixBuild v4.8.3 + AI — Калкулатор, Оферти и Договори | ФИКСБИЛД ГРУП ЕООД</title>
+  <title>FixBuild v4.8.4 + AI — Калкулатор, Оферти и Договори | ФИКСБИЛД ГРУП ЕООД</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icon-192.png" />
   <style>
@@ -707,7 +707,7 @@
       <div>
         <div class="brand-title">
           <span id="hdr-company-name">ФИКСБИЛД ГРУП ЕООД</span>
-          <span class="version-badge">v4.8.3 + AI</span>
+          <span class="version-badge">v4.8.4 + AI</span>
           <button id="btnAiToggle" class="ai-toggle-btn" onclick="toggleAiMode()" title="Включи или изключи гласовия AI асистент">
             <span class="ai-dot"></span>
             <span id="aiToggleLabel">AI OFF</span>
@@ -1533,6 +1533,30 @@
       <div style="font-size:12px; color:var(--muted); margin-top:8px;">
         Ключът се пази само локално във Вашия браузър. При <strong>AI OFF</strong> програмата работи 100% като оригиналния FixBuild v4.5.3 без никакъв външен трафик.
       </div>
+    </div>
+
+        <!-- CLOUD SYNC CARD (GITHUB PRIVATE GIST: PC <-> MOBILE) -->
+    <div class="card" style="border-color: rgba(245, 158, 11, 0.65); background: linear-gradient(135deg, rgba(245, 158, 11, 0.08), rgba(30, 41, 59, 0.95));">
+      <h2>
+        <span>☁️ Облачна синхронизация с телефона (FixBuild Mobile ↔ Лаптоп)</span>
+        <span style="font-size:11px; color:#fbbf24; font-weight:700;">GitHub Облак (безплатно)</span>
+      </h2>
+      <p style="font-size:12.5px; color:var(--muted); margin:0 0 10px 0;">
+        Въведете същия <strong>GitHub Token</strong> и <strong>Cloud ID (Gist ID)</strong>, които са в телефона (FixBuild Mobile → Фирма). С 1 клик прехвърляте офертите от телефона тук и синхронизирате цените двупосочно.
+      </p>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <label class="field">GitHub Token (право <code>gist</code>)
+          <input type="password" id="pcCloudToken" placeholder="ghp_... или github_pat_..." oninput="savePcCloudCfg()" />
+        </label>
+        <label class="field">Cloud ID (Gist ID — от телефона или празно при 1-во качване)
+          <input type="text" id="pcCloudGistId" placeholder="напр. a1b2c3d4..." oninput="savePcCloudCfg()" />
+        </label>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <button type="button" class="btn btn-green" onclick="pcCloudPush()">☁️ Качи цените в облака (за телефона)</button>
+        <button type="button" class="btn btn-blue" onclick="pcCloudPull()">⬇️ Изтегли цени и оферти от телефона</button>
+      </div>
+      <div id="pcCloudStatus" style="margin-top:8px; font-size:12px; color:#fde68a;"></div>
     </div>
 
         <!-- FULL 1-FILE BACKUP & RESTORE CARD -->
@@ -4659,15 +4683,9 @@ function importPricesFromFile(evt) {
       db.updated = new Date().toISOString().slice(0, 10);
       saveDB();
       const synced = syncDraftPricesWithCatalog(false);
-      populateCategoryFilter();
-      renderCatalogPicker();
-      renderPriceEditor();
-      recalcPaintPreview();
-      recalcAll();
+      populateCategoryFilter(); renderCatalogPicker(); renderPriceEditor(); recalcPaintPreview(); recalcAll();
       const msg = document.getElementById('update-status-msg');
-      if (msg) {
-        msg.innerHTML = `<span style="color:#4ade80;">✅ Импортирани цени от файл: ${db.services.length} услуги, ${db.materials.length} материала${synced > 0 ? ' • Обновени ' + synced + ' цени в текущата оферта.' : ''}</span>`;
-      }
+      if (msg) msg.innerHTML = `<span style="color:#4ade80;">✅ Импортирани цени: ${db.services.length} услуги, ${db.materials.length} материала${synced > 0 ? ' • Обновени ' + synced + ' цени в офертата.' : ''}</span>`;
       showToast(`✅ Заредени ${db.services.length} услуги и ${db.materials.length} материала!`);
     } catch (e) {
       alert('❌ Грешка при зареждане на prices.json: ' + e.message);
@@ -4676,6 +4694,150 @@ function importPricesFromFile(evt) {
   reader.readAsText(file);
   evt.target.value = '';
 }
+
+const PC_CLOUD_KEY = 'fixbuild_cloud_cfg_v1';
+function loadPcCloudCfg() {
+  try {
+    const cfg = JSON.parse(localStorage.getItem(PC_CLOUD_KEY) || '{}');
+    const t = document.getElementById('pcCloudToken');
+    const g = document.getElementById('pcCloudGistId');
+    const s = document.getElementById('pcCloudStatus');
+    if (t) t.value = cfg.token || '';
+    if (g) g.value = cfg.gistId || '';
+    if (s && cfg.lastSync) s.textContent = 'Последна синхронизация: ' + cfg.lastSync;
+    return cfg;
+  } catch { return {}; }
+}
+function savePcCloudCfg(extra = {}) {
+  const prev = loadPcCloudCfg();
+  const cfg = {
+    token: (document.getElementById('pcCloudToken')?.value || prev.token || '').trim(),
+    gistId: (document.getElementById('pcCloudGistId')?.value || prev.gistId || '').trim(),
+    lastSync: extra.lastSync || prev.lastSync || ''
+  };
+  localStorage.setItem(PC_CLOUD_KEY, JSON.stringify(cfg));
+  return cfg;
+}
+
+async function pcCloudPush() {
+  const cfg = savePcCloudCfg();
+  const st = document.getElementById('pcCloudStatus');
+  if (!cfg.token) { alert('Първо въведете GitHub Token (с право gist).'); return; }
+  if (st) st.textContent = '⏳ Качване на цените в облака...';
+  try {
+    const pricesPayload = {
+      app: 'FixBuild-Prices', version: db.version || '4.8.4',
+      updated: new Date().toISOString().slice(0, 10),
+      services: db.services, materials: db.materials,
+      laborCatalog: db.services, materialCatalog: db.materials
+    };
+    const body = {
+      description: 'FixBuild Cloud Sync (Mobile + PC)',
+      public: false,
+      files: { 'prices.json': { content: JSON.stringify(pricesPayload, null, 2) } }
+    };
+    const url = cfg.gistId ? `https://api.github.com/gists/${encodeURIComponent(cfg.gistId)}` : 'https://api.github.com/gists';
+    const res = await fetch(url, {
+      method: cfg.gistId ? 'PATCH' : 'POST',
+      headers: { 'Authorization': `Bearer ${cfg.token}`, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    document.getElementById('pcCloudGistId').value = data.id;
+    const nowStr = new Date().toLocaleString('bg-BG') + ' (Качени цени)';
+    savePcCloudCfg({ lastSync: nowStr });
+    if (st) st.textContent = '✅ Качено в облака! Cloud ID: ' + data.id;
+    showToast('☁️ Цените са качени в облака!');
+  } catch (e) {
+    if (st) st.textContent = '❌ Грешка при качване: ' + e.message;
+  }
+}
+
+async function pcCloudPull() {
+  const cfg = savePcCloudCfg();
+  const st = document.getElementById('pcCloudStatus');
+  if (!cfg.token || !cfg.gistId) { alert('Въведете GitHub Token и Cloud ID (от телефона).'); return; }
+  if (st) st.textContent = '⏳ Изтегляне от облака...';
+  try {
+    const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(cfg.gistId)}`, {
+      headers: { 'Authorization': `Bearer ${cfg.token}`, 'Accept': 'application/vnd.github+json' },
+      cache: 'no-store'
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    const files = data.files || {};
+    let msgParts = [];
+
+    if (files['prices.json']?.content) {
+      const pr = JSON.parse(files['prices.json'].content);
+      const services = Array.isArray(pr.services) ? pr.services : pr.laborCatalog;
+      const materials = Array.isArray(pr.materials) ? pr.materials : pr.materialCatalog;
+      if (services || materials) {
+        localStorage.setItem(LS_KEYS.dbBackup, JSON.stringify(db));
+        if (services) db.services = services;
+        if (materials) db.materials = materials;
+        saveDB();
+        syncDraftPricesWithCatalog(false);
+        populateCategoryFilter(); renderCatalogPicker(); renderPriceEditor(); recalcPaintPreview(); recalcAll();
+        msgParts.push(`Цени: ${db.services.length} труд + ${db.materials.length} мат.`);
+      }
+    }
+
+    if (files['fixbuild_mobile_cloud.json']?.content) {
+      const mob = JSON.parse(files['fixbuild_mobile_cloud.json'].content);
+      const mobQuotes = Array.isArray(mob.quotes) ? mob.quotes : [];
+      const saved = getSavedOffers();
+      let importedCnt = 0;
+      mobQuotes.forEach(mq => {
+        const mobId = 'mob_' + mq.id;
+        if (saved.some(s => s.id === mobId)) return;
+        const desktopItems = (mq.laborItems || []).map(li => ({
+          refId: li.refId || '', type: 'labor', cat: li.cat || 'Труд', name: li.name, unit: li.unit || 'кв.м',
+          qty: Number(li.qty) || 0, price: Number(li.basePrice) || 0, customPrice: false, wasteAdded: false, areaScope: null, manualQtyConfirmed: true
+        }));
+        if (mq.pricingMode === 'split' || mq.pricingMode === 'combined') {
+          (mq.materialItems || []).forEach(mi => desktopItems.push({
+            refId: mi.refId || '', type: 'mat', cat: mi.cat || 'Материали', name: mi.name, unit: mi.unit || 'бр.',
+            qty: Number(mi.qty) || 0, price: Number(mi.unitPrice) || 0, customPrice: false, wasteAdded: (Number(mi.wastePct)||0)>0, areaScope: null, manualQtyConfirmed: true
+          }));
+        }
+        const desktopRooms = (mq.rooms || [{ name: 'Хол' }]).map((r, idx) => ({
+          id: 'r_mob_' + idx + '_' + Date.now().toString(36),
+          name: r.name || ('Стая ' + (idx + 1)),
+          dims: { mode: 'direct', directFloor: r.floor||'', directWalls: r.walls||'', directAll: (Number(r.walls)||0)+(Number(r.ceiling)||0), directPerim: r.linPerim||'' },
+          items: idx === 0 ? desktopItems : []
+        }));
+        const h = mq.hidden || {};
+        const stObj = normalizeDraftState({
+          clientName: mq.clientName || '', clientPhone: mq.clientPhone || '', clientAddress: mq.clientAddress || '',
+          offerNumber: mq.offerNumber || '', offerValidity: Number(mq.validDays) || 15, offerNote: 'Синхронизирано от FixBuild Mobile',
+          rooms: desktopRooms,
+          hidden: { unforeseenOn: !!h.unforeseenOn, unforeseenPct: Number(h.unforeseenPct)||0, generalOn: !!h.orgOn, generalEur: Number(h.orgEur)||0, fuelOn: !!h.transportOn, fuelEur: Number(h.transportEur)||0, companyOn: !!h.overheadOn, companyMode: 'manual', companyDays: Number(mq.workDays)||5, companyMonths: 1, companyEur: Number(h.overheadEur)||0, companySyncCtr: false },
+          opts: { weekendOn: false, weekendPct: 25, discountOn: (Number(mq.discountPct)||0)>0, discountPct: Number(mq.discountPct)||0, vatOn: false, prelimOn: false }
+        });
+        const totals = computeTotalsForDraft(stObj);
+        saved.unshift({
+          id: mobId, savedAt: new Date().toISOString(), offerNumber: stObj.offerNumber,
+          clientName: (stObj.clientName || 'Мобилна оферта') + ' 📱', clientAddress: stObj.clientAddress || '',
+          grandTotal: totals.grandTotal, effLabor: totals.effLabor, effMat: totals.effMat,
+          hasContract: false, status: 'sent', paidStages: [false, false, false, false], state: stObj, contract: null
+        });
+        importedCnt++;
+      });
+      if (importedCnt > 0) { setSavedOffers(saved); renderSavedOffersList(); }
+      msgParts.push(`Нови оферти от телефона: ${importedCnt}`);
+    }
+
+    const nowStr = new Date().toLocaleString('bg-BG') + ' (Изтеглено)';
+    savePcCloudCfg({ lastSync: nowStr });
+    if (st) st.textContent = '✅ Синхронизирано! ' + msgParts.join(' • ');
+    showToast('☁️ ' + msgParts.join(' • '));
+  } catch (e) {
+    if (st) st.textContent = '❌ Грешка при изтегляне: ' + e.message;
+  }
+}
+window.addEventListener('DOMContentLoaded', () => { loadPcCloudCfg(); });
 function setEditorMode(mode) {
   editorMode = mode;
   document.getElementById('ed-tab-labor').className = mode === 'labor' ? 'btn btn-sm btn-primary' : 'btn btn-sm';
